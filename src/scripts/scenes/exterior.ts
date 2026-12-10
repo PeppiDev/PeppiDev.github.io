@@ -17,7 +17,7 @@ export function layout(W: number, H: number) {
   const hcx = Math.round(port ? W * 0.66 : W * 0.785);
   const hbase = hz + Math.round((H - hz) * 0.36);
   const zl = Math.round(port ? W * 0.9 : Math.min(W * 0.54, H * 1.3));
-  const zcx = Math.round(port ? W * 0.52 : W * 0.62);
+  const zcx = Math.round(port ? W * 0.5 : W * 0.4);
   const zcy = Math.round(port ? H * 0.36 : H * 0.33);
   const mx = Math.round(port ? W * 0.15 : W * 0.115);
   const mh = Math.round(H * (port ? 0.24 : 0.3));
