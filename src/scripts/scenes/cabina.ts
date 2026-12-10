@@ -13,30 +13,22 @@ import pilDay from '../../assets/cabina/piloto_dia.png?url';
 import pilNight from '../../assets/cabina/piloto_noche.png?url';
 import wheelDay from '../../assets/cabina/rueda_dia.png?url';
 import wheelNight from '../../assets/cabina/rueda_noche.png?url';
+import frontDay from '../../assets/cabina/frente_dia.png?url';
+import frontNight from '../../assets/cabina/frente_noche.png?url';
+import gunDay from '../../assets/cabina/arma_dia.png?url';
+import gunNight from '../../assets/cabina/arma_noche.png?url';
+import { load, ready, sprite } from './sprites';
 import type { Env, Rect } from './types';
 
 export const DIALS = 6;
 
-// Piezas modeladas y sombreadas aparte. No traen color sino cantidades (R = luz, G = ámbar),
-// en dos luces: de día y con la lámpara de noche. Aquí se mezclan y después se traman.
-type Pair = [HTMLImageElement, HTMLImageElement];
-const load = (day: string, night: string): Pair => [day, night].map((src) => Object.assign(new Image(), { src })) as Pair;
-const SPR = { tel: load(telDay, telNight), pil: load(pilDay, pilNight), wheel: load(wheelDay, wheelNight) };
-const ready = (p: Pair) => p.every((i) => i.complete && i.naturalWidth > 0);
-/** Dibuja un recorte del sprite: la versión de noche debajo y la de día encima, según cuánta noche haya. */
-function sprite(ctx: CanvasRenderingContext2D, p: Pair, night: number, sx: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
-  const smooth = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  if (night > 0) ctx.drawImage(p[1], sx, 0, sw, sh, dx, dy, dw, dh);
-  if (night < 1) {
-    ctx.globalAlpha = 1 - night;
-    ctx.drawImage(p[0], sx, 0, sw, sh, dx, dy, dw, dh);
-    ctx.globalAlpha = 1;
-  }
-  ctx.imageSmoothingEnabled = smooth;
-}
-
+const SPR = {
+  tel: load(telDay, telNight),
+  pil: load(pilDay, pilNight),
+  front: load(frontDay, frontNight),
+  gun: load(gunDay, gunNight),
+  wheel: load(wheelDay, wheelNight),
+};
 export function layout(W: number, H: number) {
   const port = H > W * 1.05;
   // pared del frente (lejos)
@@ -468,7 +460,9 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     const hs = fh * 0.105; // radio de la cabeza
     // golpecito: se encoge de hombros y sacude la cabeza un momento
     const k = env.still ? 0 : Math.max(0, 1 - (t - fx.hit) / 0.55);
-    const hx = wx + turn * hs * 1.1 + Math.sin(k * Math.PI * 4) * hs * 0.45 * k;
+    // el cuerpo modelado trae sus propios brazos, ya puestos en el aro: no se mece con la rueda
+    const spr = ready(SPR.pil, SPR.front, SPR.gun);
+    const hx = wx + (spr ? 0 : turn * hs * 1.1) + Math.sin(k * Math.PI * 4) * hs * 0.45 * k;
     const hy = far.y0 + fh * 0.5 + Math.sin(k * Math.PI) * hs * 0.5;
     const shY = hy + hs * 1.8;
     const shW = hs * 2.45;
@@ -494,7 +488,7 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     // brazos hasta el aro: las manos giran con la rueda
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const s of front ? [] : [-1, 1]) {
+    for (const s of front || spr ? [] : [-1, 1]) {
       const a = (s < 0 ? Math.PI + 0.3 : -0.3) + turn;
       const mx = wx + Math.cos(a) * wr;
       const my = wy + Math.sin(a) * wr;
@@ -518,15 +512,47 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     }
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'miter';
-    if (!front && ready(SPR.pil)) {
-      // de espaldas: el cuerpo modelado, cortado donde lo tapa la consola
-      const s = hs / 32.01; // la cabeza mide 32 px de radio en el sprite
+    if (spr) {
+      const s = hs / 32; // la cabeza mide 32 px de radio en los sprites
+      const up = front ? Math.min(1, Math.max(0, (aim - 0.75) / 0.3)) : 0; // sube el brazo
       ctx.save();
       ctx.beginPath();
-      ctx.rect(hx - hs * 4, 0, hs * 8, shelf0);
+      ctx.rect(hx - hs * 5, 0, hs * 10, shelf0); // la consola lo tapa de la cintura para abajo
       ctx.clip();
-      sprite(ctx, SPR.pil, night, 0, 224, 352, hx - 112 * s, hy - 51.2 * s, 224 * s, 352 * s);
+      if (!front) {
+        // de espaldas: un cuadro por posición de la rueda
+        const f = Math.round(((Math.max(-0.3, Math.min(0.3, turn)) + 0.3) / 0.6) * 8);
+        sprite(ctx, SPR.pil, night, f * 288, 288, 352, hx - 144 * s, hy - 51.2 * s, 288 * s, 352 * s);
+      } else {
+        sprite(ctx, SPR.front, night, (up > 0.5 ? 1 : 0) * 288, 288, 352, hx - 144 * s, hy - 51.2 * s, 288 * s, 352 * s);
+        ctx.fillStyle = ink;
+        ctx.fillRect(Math.round(hx - hs * 0.45), Math.round(hy + hs * 0.2), Math.max(1, Math.round(hs * 0.25)), Math.max(1, Math.round(hs * 0.14)));
+        ctx.fillRect(Math.round(hx + hs * 0.2), Math.round(hy + hs * 0.2), Math.max(1, Math.round(hs * 0.25)), Math.max(1, Math.round(hs * 0.14)));
+        ctx.fillRect(Math.round(hx - hs * 0.3), Math.round(hy + hs * 0.72), Math.round(hs * 0.6), 1);
+      }
       ctx.restore();
+      if (up > 0) {
+        // el revólver apuntando acá, con su culatazo y el fogonazo
+        const gx = hx + hs * 0.5;
+        const gy = shY + hs * (2.6 - 1.7 * up) - (aim > SHOT_AT ? Math.max(0, 1 - (aim - SHOT_AT) / 0.25) * hs * 0.7 : 0);
+        const gr = hs * (0.6 + 0.5 * up);
+        const s2 = (gr * 1.476) / 40;
+        sprite(ctx, SPR.gun, night, 0, 160, 176, gx - 80 * s2, gy - 64.8 * s2, 160 * s2, 176 * s2);
+        const f = (aim - SHOT_AT) / 0.22;
+        if (f >= 0 && f < 1) {
+          const R1 = hs * (3 + 9 * f);
+          for (const [rr, c] of [[R1, g(1, 1)], [R1 * 0.55, g(1)]] as const) {
+            ctx.fillStyle = c;
+            ctx.beginPath();
+            for (let i = 0; i < 16; i++) {
+              const a = (i / 16) * Math.PI * 2 + 0.2;
+              const r = i % 2 ? rr * 0.42 : rr;
+              ctx.lineTo(gx + Math.cos(a) * r, gy + Math.sin(a) * r);
+            }
+            ctx.fill();
+          }
+        }
+      }
     } else {
     ctx.strokeStyle = g(0.7);
     ctx.lineWidth = 2;

@@ -2,6 +2,8 @@
 // taller. Primero la caminata hasta la puerta blindada y la escalera, en primera
 // persona; después el cuarto, con el dueño de casa echado en el sillón.
 
+import meUrl from '../../assets/bunker/echado.png?url';
+import { load, ready, sprite } from './sprites';
 import { g } from '../dither';
 import type { Env, Rect } from './types';
 
@@ -406,6 +408,8 @@ function computer(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
   ctx.fillRect(Math.round(chx + u * 0.03), Math.round(fl - u * 0.24), Math.round(u * 0.018), Math.round(u * 0.13));
 }
 
+const ME = load(meUrl);
+
 function me(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: number, still: boolean) {
   const { u, fl, cx } = L;
   const ink = g(0.015);
@@ -456,6 +460,12 @@ function me(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: numb
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'miter';
   };
+  const fig = ready(ME);
+  if (fig) {
+    // el cuerpo modelado: echado, un brazo detrás de la cabeza y las botas hacia acá
+    const s = hs / 32;
+    sprite(ctx, ME, 0, 0, 304, 432, hx - 120 * s, hy - 68.8 * s, 304 * s, 432 * s);
+  } else {
   // piernas estiradas, botas hacia acá
   for (const s of [-1, 1]) {
     const bx = cx + s * u * 0.085 + (s > 0 ? u * 0.015 : 0);
@@ -513,6 +523,7 @@ function me(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: numb
     ],
     hs * 0.8,
   );
+  }
   ctx.fillStyle = g(0.9);
   ctx.fillRect(Math.round(cx + u * 0.14), Math.round(fl - u * 0.125), Math.round(u * 0.024), Math.round(u * 0.03));
   // apoyabrazos por delante
@@ -530,6 +541,7 @@ function me(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: numb
   ctx.fillStyle = g(0.1);
   ctx.fillRect(Math.round(cx + u * 0.143), Math.round(fl - u * 0.225), Math.round(u * 0.026), 1);
   // cuello, cara y gorro de piloto con las antiparras en la frente
+  if (!fig) {
   ctx.fillStyle = g(0.55);
   ctx.beginPath();
   ctx.moveTo(hx - hs, shY - hs * 0.3);
@@ -553,9 +565,12 @@ function me(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: numb
   ctx.fill();
   ctx.fillStyle = ink;
   ctx.fillRect(Math.round(hx - hs), Math.round(hy - hs * 0.55), Math.round(hs * 2), Math.round(hs * 0.5));
+  }
+  ctx.fillStyle = ink;
   const eye = Math.max(1, Math.round(hs * (k > 0 ? 0.3 : 0.1))); // abre los ojos si lo molestan
   for (const s of [-1, 1]) ctx.fillRect(Math.round(hx + s * hs * 0.34 - hs * 0.14), Math.round(hy + hs * 0.22), Math.max(2, Math.round(hs * 0.28)), eye);
   ctx.fillRect(Math.round(hx - hs * 0.25), Math.round(hy + hs * 0.74), Math.round(hs * 0.5), 1);
+  if (fig) return;
   ctx.fillStyle = g(1);
   for (const s of [-1, 1]) ctx.fillRect(Math.round(hx + s * hs * 0.45 - hs * 0.32), Math.round(hy - hs * 0.5), Math.round(hs * 0.64), Math.max(2, Math.round(hs * 0.38)));
 }
