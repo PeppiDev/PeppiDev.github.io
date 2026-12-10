@@ -248,6 +248,15 @@ function setLamp(on: boolean, instant = false) {
 
 // ── Capa de interfaz sobre el lienzo ─────────────────────────────────────
 
+// Cursor o foco sobre un lugar del exterior: la escena responde (portón, ráfaga, antena)
+document.querySelectorAll<HTMLElement>('.spot[data-to]').forEach((el) => {
+  const id = el.dataset.to as keyof typeof exterior.fx.hover;
+  const set = (v: number) => () => (exterior.fx.hover[id] = v);
+  el.addEventListener('pointerenter', set(1));
+  el.addEventListener('focus', set(1));
+  for (const ev of ['pointerleave', 'blur', 'click']) el.addEventListener(ev, set(0));
+});
+
 function place() {
   const k = R.scale;
   const L = exterior.layout(R.W, R.H);

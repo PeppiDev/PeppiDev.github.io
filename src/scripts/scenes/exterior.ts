@@ -6,7 +6,13 @@ import { boundsLZ20, drawLZ20, FINENESS, profile } from '../zeppelin';
 import type { Env, Rect } from './types';
 
 /** `doom`: después del fin del mundo el mismo lugar se dibuja en ruinas. */
-export const fx = { doom: false, hit: -9 };
+export const fx = {
+  doom: false,
+  hit: -9,
+  /** cursor o foco sobre cada lugar (0/1) y su valor suavizado, que es el que se dibuja */
+  hover: { taller: 0, lz20: 0, contacto: 0 },
+  hov: { taller: 0, lz20: 0, contacto: 0 },
+};
 export const poke = () => (fx.hit = performance.now() / 1000);
 
 export function layout(W: number, H: number) {
@@ -102,13 +108,20 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
   ctx.lineTo(L.hcx - L.hw * 0.95, H);
   ctx.fill();
 
+  for (const k of ['taller', 'lz20', 'contacto'] as const) {
+    fx.hov[k] += (fx.hover[k] - fx.hov[k]) * (env.still ? 1 : 0.22);
+    if (Math.abs(fx.hover[k] - fx.hov[k]) < 0.01) fx.hov[k] = fx.hover[k];
+  }
+
   drawRoadside(ctx, L, W, H);
-  drawMast(ctx, L, t);
-  drawHangar(ctx, L, env.door);
+  drawMast(ctx, L, t, fx.hov.contacto, env.still);
+  // con el cursor encima, el portón se entreabre
+  drawHangar(ctx, L, Math.min(1, env.door + fx.hov.taller * 0.16));
 
   const bob = env.still ? 0 : Math.round(Math.sin(t * 0.45) * 2);
   drawLZ20(ctx, L.zcx, L.zcy + bob, L.zl, env.still ? 0 : t);
   drawMoorRope(ctx, L, bob, env.still ? 0 : t);
+  if (!env.still) drawGust(ctx, L, bob, t, fx.hov.lz20);
 
   if (env.rain > 0) rain(ctx, W, H, t, env.rain);
 }
@@ -408,7 +421,7 @@ function drawHangar(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>,
   ctx.globalAlpha = 1;
 }
 
-function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: number) {
+function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: number, on = 0, still = false) {
   const { mx, mh, mbase } = L;
   const top = mbase - mh;
   const half = mh * 0.075;
@@ -444,9 +457,26 @@ function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
   // antena en la punta y baliza ámbar
   ctx.fillStyle = g(0.7);
   ctx.fillRect(Math.round(mx), Math.round(top - mh * 0.08), 1, Math.round(mh * 0.08));
-  if (Math.sin(t * 2.2) > -0.3) {
+  if (on > 0.5 || Math.sin(t * 2.2) > -0.3) {
     ctx.fillStyle = g(1, 1);
     ctx.fillRect(Math.round(mx) - 1, Math.round(top) - 1, 3, 3);
+  }
+  // transmitiendo: ondas que salen de la punta de la antena
+  if (on > 0.02) {
+    const ty = top - mh * 0.08;
+    ctx.strokeStyle = g(1, 1);
+    ctx.lineWidth = 1;
+    for (let j = 0; j < 3; j++) {
+      const ph = still ? (j + 1) / 3.5 : (t * 0.7 + j / 3) % 1;
+      const r = mh * (0.05 + ph * 0.3);
+      const a = 0.85 * on * (1 - ph * 0.75); // el arco se cierra al alejarse
+      if (a < 0.08) continue;
+      for (const s of [0, Math.PI]) {
+        ctx.beginPath();
+        ctx.arc(mx + 0.5, ty, r, s - a, s + a);
+        ctx.stroke();
+      }
+    }
   }
   // caseta de radio
   const sw = Math.round(mh * 0.2);
@@ -465,6 +495,31 @@ function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
   ctx.fill();
   ctx.fillStyle = g(0.9, 1);
   ctx.fillRect(sx + Math.round(sw * 0.56), mbase - Math.round(sh * 0.7), Math.max(2, Math.round(sw * 0.24)), Math.max(2, Math.round(sh * 0.36)));
+}
+
+/** Ráfaga: trazos de viento que recorren el casco de proa a popa mientras el cursor está encima. */
+function drawGust(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, bob: number, t: number, k: number) {
+  if (k < 0.03) return;
+  const { zcx, zcy, zl } = L;
+  const R = zl / FINENESS / 2;
+  const fr = (x: number) => {
+    const s = Math.sin(x * 127.1) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const x0 = zcx - zl * 0.64;
+  const span = zl * 1.28;
+  ctx.fillStyle = g(0.95);
+  const N = 11;
+  for (let i = 0; i < N; i++) {
+    const h1 = fr(i + 1);
+    const h2 = fr(i * 3.7 + 9);
+    const u = (t * (0.5 + h1 * 0.4) + h2) % 1;
+    const len = Math.round(zl * (0.05 + h1 * 0.09) * k * Math.sin(Math.PI * u));
+    if (len < 2) continue;
+    const yk = (i / (N - 1) - 0.5) * 2;
+    const y = zcy + bob + yk * R * 1.7 + Math.sin(u * 7 + i) * R * 0.15;
+    ctx.fillRect(Math.round(x0 + u * span), Math.round(y), len, 1);
+  }
 }
 
 /** Cuerda de amarre: cuelga floja desde la proa del LZ 20 y llega a la punta de la antena.
