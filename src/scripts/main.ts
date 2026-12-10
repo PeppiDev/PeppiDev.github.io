@@ -243,7 +243,6 @@ function setLamp(on: boolean, instant = false) {
   else gsap.to(env, { lamp: 0, duration: 0.18 });
   document.querySelectorAll<HTMLElement>('[data-lamp]').forEach((b) => {
     b.setAttribute('aria-pressed', String(on));
-    b.querySelector('[data-lamp-label]')!.textContent = on ? tr('apagar', 'turn off') : tr('encender', 'turn on');
   });
 }
 

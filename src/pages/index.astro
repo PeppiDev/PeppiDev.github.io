@@ -84,9 +84,7 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
         <!-- Taller -->
         <section data-scene="taller" hidden>
           <a class="back mono floating" href="#/">← Salir del hangar</a>
-          <button class="spot lampbtn right" type="button" data-lamp aria-pressed="false">
-            <span class="tag"><b>Lámpara</b> <span data-lamp-label>encender</span></span>
-          </button>
+          <button class="spot lampbtn" type="button" data-lamp aria-pressed="false" aria-label="Lámpara"></button>
           <p class="mono say" id="say7" role="status"></p>
           <button class="hot" id="keys" type="button" aria-label="Teclado de la máquina de escribir: presiona las teclas"></button>
           <div class="papers">
@@ -172,9 +170,7 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
         <section data-scene="contacto" hidden>
           <a class="back mono floating" href="#/">← Salir de la caseta</a>
           <div class="stage">
-            <button class="spot lampbtn" type="button" data-lamp aria-pressed="false">
-              <span class="tag"><b>Lámpara</b> <span data-lamp-label>encender</span></span>
-            </button>
+            <button class="spot lampbtn" type="button" data-lamp aria-pressed="false" aria-label="Lámpara"></button>
             <button class="spot lampbtn" id="framebtn" type="button">
               <span class="tag"><b>Amigos</b> ver la foto</span>
             </button>
@@ -748,17 +744,9 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     cursor: pointer;
     --m: 7px;
   }
-  .lampbtn .tag {
-    opacity: 0;
-    transition: opacity 0.15s;
-  }
-  .lampbtn.right .tag {
-    left: auto;
-    right: 0;
-  }
-  .lampbtn:hover .tag,
-  .lampbtn:focus-visible .tag {
-    opacity: 1;
+  /* las lámparas no llevan rótulo ni marcas: la zona solo se enciende con el cursor encima */
+  .lampbtn[data-lamp]:not(:hover):not(:focus-visible) {
+    color: transparent;
   }
   .back {
     display: inline-block;
