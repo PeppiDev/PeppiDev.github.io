@@ -196,16 +196,12 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
           </div>
           <div class="papers">
             <article class="sheet" id="card">
-              <p class="mono kicker">Estación de radio</p>
               <h2 tabindex="-1">Contacto</h2>
-              <p>Dos canales, siempre abiertos.</p>
               <ul class="channels">
                 <li>
-                  <span class="mono">Correo</span>
                   <a href={`mailto:${email}`}>{email}</a>
                 </li>
                 <li>
-                  <span class="mono">GitHub</span>
                   <a href={github} rel="noopener">github.com/PeppiDev</a>
                 </li>
               </ul>
@@ -962,12 +958,10 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
   }
   .channels li {
     display: grid;
+    justify-items: start;
     gap: 0.15rem;
     padding: 0.9rem 0;
     border-top: 1px solid rgb(23 32 43 / 0.3);
-  }
-  .channels .mono {
-    color: #9a4a2a;
   }
   .channels a {
     font-size: 1.12em;

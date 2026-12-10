@@ -41,10 +41,7 @@ const TEXT: [string, string | string[]][] = [
   ['#framebtn .tag', '<b>Friends</b> see the photo'],
   ['#unzoom', '← Back to the desk'],
   ['.soundnote', 'Turn the sound on (top) to hear the radio'],
-  ['#card .kicker', 'Radio station'],
   ['#card h2', 'Contact'],
-  ['#card > p:not(.mono)', 'Two channels, always open.'],
-  ['.channels li:first-child .mono', 'Email'],
   ['#upstairs', '← Back upstairs'],
 ];
 
