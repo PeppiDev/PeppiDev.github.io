@@ -11,18 +11,18 @@ import type { Env, Rect } from './types';
 export function layout(W: number, H: number) {
   const v = view(W, H);
   const S = v.sh;
-  // El computador manda: un terminal antiguo al centro-izquierda, con la pantalla grande
-  // para que el texto se lea bien, y su teclado delante.
+  // El computador manda: un terminal antiguo al centro-izquierda, con la pantalla tan grande
+  // como da el escritorio. No se le dibuja teclado: el teclado es el de quien mira.
   const tcx = W * (v.port ? 0.5 : 0.36);
   const sw = W * (v.port ? 0.46 : 0.47); // ancho de la pantalla
   const bez = sw * 0.035; // marco del monitor
   const pitch = Math.min((W * (v.port ? 0.5 : 0.4)) / 14.5, S * 0.052); // paso de las teclas
-  const kb = { y: S * 0.975 - pitch * 5.5, p: pitch };
   const top = S * (v.port ? 0.25 : 0.165); // bajo el botón de salida
-  const caseBot = kb.y - S * 0.06;
+  const caseBot = S * (v.port ? 0.88 : 0.9);
+  const kb = { y: caseBot, p: pitch }; // sin dibujo: solo ubica las teclas para reconocer lo que se escribe
   /** la pantalla (se llama sheet2 por la hoja que hubo antes) */
   const sheet2: Rect = { x: tcx - sw / 2, y: top, w: sw, h: caseBot - bez * 1.5 - top };
-  // medidas heredadas: ancho del teclado y la altura donde aparece lo que uno dice
+  // medidas heredadas: un ancho de referencia y la altura donde aparece lo que uno dice
   const tw = pitch * 11.5;
   const platen = Math.round(kb.y);
   const lampL: Lamp = { bx: W * (v.port ? 0.88 : 0.9), by: S * 0.66, s: Math.min(S * 0.46, W * 0.36), dir: -1 };
@@ -331,12 +331,9 @@ function clock(ctx: CanvasRenderingContext2D, cx: number, by: number, r: number,
   ctx.fillRect(Math.round(cx), Math.round(cy), 1, 1);
 }
 
-/** El computador: monitor de tubo con su pie, y el teclado delante. El texto de la pantalla es HTML encima. */
-function computer(ctx: CanvasRenderingContext2D, L: Layout, t: number, doom: boolean) {
-  const { tcx: cx, sheet2: sc, bez: b, kb, v } = L;
-  const p = kb.p;
-  const K = keyboard(L);
-  const isDown = (i: number) => t - fx.down[i] < 0.13;
+/** El computador: monitor de tubo con su pie. El texto de la pantalla es HTML encima. */
+function computer(ctx: CanvasRenderingContext2D, L: Layout, _t: number, doom: boolean) {
+  const { tcx: cx, sheet2: sc, bez: b, v } = L;
   const cas: Rect = { x: sc.x - b * 1.3, y: sc.y - b * 1.2, w: sc.w + b * 2.6, h: sc.h + b * 3.1 };
   const cb = cas.y + cas.h; // base de la caja
   const rr = (r: Rect, rad: number) => {
@@ -345,7 +342,7 @@ function computer(ctx: CanvasRenderingContext2D, L: Layout, t: number, doom: boo
   };
 
   // ── pie del monitor ──
-  const baseY = cb + (kb.y - cb) * 0.55;
+  const baseY = cb + b * 1.5;
   shadow(ctx, cx + sc.w * 0.03, baseY + b * 0.3, sc.w * 0.34, b * 0.7);
   ctx.fillStyle = g(0.22);
   ctx.fillRect(Math.round(cx - sc.w * 0.085), Math.round(cb) - 1, Math.round(sc.w * 0.17), Math.round(baseY - cb) + 1);
@@ -399,54 +396,6 @@ function computer(ctx: CanvasRenderingContext2D, L: Layout, t: number, doom: boo
   ctx.fillStyle = doom ? g(0.2) : g(1, 1);
   ctx.fillRect(Math.round(cas.x + cas.w - b * 1.9), my, Math.max(2, Math.round(b * 0.4)), Math.max(2, Math.round(b * 0.3)));
 
-  // ── teclado: caja baja, en cuña, con su cable ──
-  const kt = kb.y - p * 0.1;
-  const kbot = kb.y + p * 5.3;
-  const hw0 = p * 6.55;
-  const hw1 = p * 6.95;
-  ctx.strokeStyle = g(0.12);
-  ctx.lineWidth = Math.max(1.5, p * 0.09);
-  ctx.beginPath();
-  ctx.moveTo(cx + p * 4.5, kt);
-  ctx.bezierCurveTo(cx + p * 5, kt - p * 1.1, cx + sc.w * 0.3, baseY + p * 0.9, cx + sc.w * 0.21, baseY);
-  ctx.stroke();
-  ctx.lineWidth = 1;
-  shadow(ctx, cx + p * 0.4, kbot + p * 0.25, hw1 * 1.04, p * 0.5);
-  const poly = (pts: [number, number][]) => {
-    ctx.beginPath();
-    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-  };
-  ctx.fillStyle = g(0.2);
-  poly([[cx - hw1, kbot], [cx + hw1, kbot], [cx + hw1, kbot + p * 0.42], [cx - hw1, kbot + p * 0.42]]);
-  ctx.fill();
-  const kg = ctx.createLinearGradient(0, kt, 0, kbot);
-  kg.addColorStop(0, g(0.86));
-  kg.addColorStop(0.1, g(0.66));
-  kg.addColorStop(1, g(0.5));
-  ctx.fillStyle = kg;
-  poly([[cx - hw0, kt], [cx + hw0, kt], [cx + hw1, kbot], [cx - hw1, kbot]]);
-  ctx.fill();
-  // el foso de las teclas
-  ctx.fillStyle = g(0.05);
-  poly([[cx - p * 6.1, kb.y + p * 0.12], [cx + p * 6.1, kb.y + p * 0.12], [cx + p * 6.3, kb.y + p * 5.1], [cx - p * 6.3, kb.y + p * 5.1]]);
-  ctx.fill();
-  const cap = (x: number, y: number, w: number, h: number, dn: boolean) => {
-    const d = dn ? Math.max(1, Math.round(p * 0.1)) : 0;
-    const X = Math.round(x);
-    const Y = Math.round(y) + d;
-    const Wd = Math.max(2, Math.round(w));
-    const Hd = Math.max(2, Math.round(h));
-    if (!dn) {
-      // el faldón de la tecla, que desaparece cuando se hunde
-      ctx.fillStyle = g(0.3);
-      ctx.fillRect(X, Y + Hd, Wd, Math.max(1, Math.round(p * 0.12)));
-    }
-    ctx.fillStyle = dn ? g(0.6, 0.35) : g(0.95);
-    ctx.fillRect(X, Y, Wd, Hd);
-  };
-  K.keys.forEach((k, i) => cap(k.x - k.r, k.y - k.r, k.r * 2, k.r * 1.8, isDown(i)));
-  cap(K.space.x, K.space.y, K.space.w, K.space.h, isDown(SPACE));
 }
 
 function mug(ctx: CanvasRenderingContext2D, cx: number, by: number, r: number, lifted = false) {

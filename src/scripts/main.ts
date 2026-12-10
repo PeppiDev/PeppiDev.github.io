@@ -296,7 +296,6 @@ function place() {
   put('#sheet2', T.v.port ? null : T.sheet2);
   fitSheet();
   put('[data-scene="taller"] .lampbtn', T.lampRect);
-  put('#keys', taller.keyboard(T).rect);
   put('#mugT', T.mugRect);
   const say7 = $('#say7').style;
   // al lado de la hoja, sobre el fondo oscuro
@@ -734,8 +733,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && zoom === 'frame') return closeFrame();
   if (e.key === 'Escape' && state.scene === 'lz20' && estribor.fx.spy) return spyOut(false);
   if (e.key === 'Escape' && state.scene !== 'exterior' && !zoom) location.hash = '#/';
-  // el teclado de verdad también mueve las teclas de la máquina
-  if (state.scene === 'taller' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && document.activeElement?.id !== 'keys')
+  // el teclado del computador es el de quien mira: cada tecla suena, y lo escrito puede despertar cosas
+  if (state.scene === 'taller' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1)
     pressKey(taller.keyFor(e.key));
 });
 
@@ -997,17 +996,6 @@ document.querySelectorAll<HTMLElement>('.knob').forEach((el) => {
   for (const ev of ['pointerup', 'pointercancel', 'blur'] as const) key.addEventListener(ev, () => set(false));
   key.addEventListener('keydown', (e) => (e.key === ' ' || e.key === 'Enter') && set(true));
   key.addEventListener('keyup', () => set(false));
-}
-
-// Teclado de la máquina: cada tecla se hunde donde se toca
-{
-  const keys = $('#keys');
-  keys.addEventListener('pointerdown', (e) => pressKey(taller.keyAt(R.W, R.H, e.clientX / R.scale, e.clientY / R.scale)));
-  keys.addEventListener('keydown', (e) => {
-    if (e.repeat) return;
-    if (e.key === ' ' || e.key === 'Enter') e.preventDefault();
-    pressKey(e.key === 'Enter' ? taller.SPACE : taller.keyFor(e.key));
-  });
 }
 
 // ── Bucle de dibujo ──────────────────────────────────────────────────────

@@ -44,7 +44,6 @@ const TEXT: [string, string | string[]][] = [
 
 const ATTR: [string, string, string][] = [
   ['.bar nav', 'aria-label', 'Places'],
-  ['#keys', 'aria-label', 'Computer keyboard: press the keys'],
   ['#pilot', 'aria-label', 'The helmsman: give him a tap'],
   ['#lampS', 'aria-label', 'Table lamp: turn on or off'],
   ['#mug', 'aria-label', 'Coffee mug'],
