@@ -9,7 +9,6 @@ export const tr = (es: string, en: string) => (lang === 'es' ? es : en);
 const TEXT: [string, string | string[]][] = [
   ['.bar nav a', ['Outside', 'About', 'Projects', 'Contact']],
   ['#snd', 'Sound · on'],
-  ['.tagline', 'Every part has a reason to be there.'],
   ['[data-scene="taller"] > .back', '← Leave the hangar'],
   ['#look', 'Look to starboard →'],
   ['[data-lamp] b', ['Lamp', 'Lamp']],
