@@ -196,7 +196,6 @@ function typeSheet() {
       const frac = Math.min(1, row.width / Math.max(1, para.getBoundingClientRect().width));
       if (rects.length > lines) {
         // línea nueva: campanilla y retorno de carro
-        if (lines > 0 && state.scene === 'taller') audio.bell();
         lines = rects.length;
         carriage(0.5, 0.22);
       } else carriage(0.5 - frac, 0.06);

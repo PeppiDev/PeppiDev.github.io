@@ -1,6 +1,6 @@
 // Interior del hangar (Sobre mí): sentado frente al escritorio del taller.
-// La máquina de escribir, el reloj de mesa, la lámpara y el plano del LZ 20
-// se dibujan aquí; el texto de las dos hojas es HTML puesto encima.
+// El computador de terminal, el reloj de mesa, la lámpara y el plano del LZ 20
+// se dibujan aquí; el texto de la pantalla es HTML puesto encima.
 
 import { g } from '../dither';
 import { FINENESS, profile } from '../zeppelin';
@@ -11,24 +11,29 @@ import type { Env, Rect } from './types';
 export function layout(W: number, H: number) {
   const v = view(W, H);
   const S = v.sh;
-  // La máquina manda: va al centro-izquierda, con una sola hoja que lleva todo el texto.
-  // Es de carro ancho: la hoja va apaisada y ocupa casi media pantalla, para que la letra sea grande.
-  const tw = v.port ? Math.min(W * 0.36, S * 0.52) : Math.min(W * 0.3, S * 0.46); // ancho del cuerpo
-  const tcx = W * (v.port ? 0.52 : 0.345);
-  const cw = v.port ? tw : (W * 0.46) / 0.86; // ancho del carro
-  const platen = Math.round(S * 0.985 - tw * 0.82); // borde superior del rodillo
-  const top = v.port ? platen - tw * 0.8 : S * 0.125; // bajo el botón de salida
-  /** la hoja, todavía en la máquina */
-  const sheet2: Rect = { x: tcx - cw * 0.43, y: top, w: cw * 0.86, h: platen + 2 - top };
+  // El computador manda: un terminal antiguo al centro-izquierda, con la pantalla grande
+  // para que el texto se lea bien, y su teclado delante.
+  const tcx = W * (v.port ? 0.5 : 0.36);
+  const sw = W * (v.port ? 0.46 : 0.47); // ancho de la pantalla
+  const bez = sw * 0.035; // marco del monitor
+  const pitch = Math.min((W * (v.port ? 0.5 : 0.4)) / 14.5, S * 0.052); // paso de las teclas
+  const kb = { y: S * 0.975 - pitch * 5.5, p: pitch };
+  const top = S * (v.port ? 0.25 : 0.165); // bajo el botón de salida
+  const caseBot = kb.y - S * 0.06;
+  /** la pantalla (se llama sheet2 por la hoja que hubo antes) */
+  const sheet2: Rect = { x: tcx - sw / 2, y: top, w: sw, h: caseBot - bez * 1.5 - top };
+  // medidas heredadas: ancho del teclado y la altura donde aparece lo que uno dice
+  const tw = pitch * 11.5;
+  const platen = Math.round(kb.y);
   const lampL: Lamp = { bx: W * (v.port ? 0.88 : 0.9), by: S * 0.66, s: Math.min(S * 0.46, W * 0.36), dir: -1 };
   // lo que acompaña a la máquina, a su derecha: el plano contra el muro, los rollos, el reloj y el jarro
-  const plan = v.port ? { x: W * 0.03, y: S * 0.2, w: W * 0.36 } : { x: W * 0.605, y: S * 0.17, w: W * 0.2 };
-  const rolls = v.port ? { x: W * 0.05, len: W * 0.2 } : { x: W * 0.615, len: W * 0.14 };
-  const clock = v.port ? { x: W * 0.765, y: deskY(v, 0.07), r: S * 0.06 } : { x: W * 0.7, y: deskY(v, 0.4), r: S * 0.088 };
+  const plan = v.port ? { x: W * 0.03, y: S * 0.2, w: W * 0.36 } : { x: W * 0.625, y: S * 0.17, w: W * 0.185 };
+  const rolls = v.port ? { x: W * 0.05, len: W * 0.2 } : { x: W * 0.635, len: W * 0.13 };
+  const clock = v.port ? { x: W * 0.765, y: deskY(v, 0.07), r: S * 0.06 } : { x: W * 0.715, y: deskY(v, 0.4), r: S * 0.088 };
   const mr = S * 0.034;
   const mug = { x: W * (v.port ? 0.86 : 0.87), y: S * (v.port ? 0.93 : 0.9), r: mr };
   const mugRect: Rect = { x: mug.x - mr * 1.4, y: mug.y - mr * 2.4, w: mr * 3.3, h: mr * 2.9 };
-  return { v, tw, cw, tcx, platen, sheet2, lamp: lampL, lampRect: lampRect(lampL), plan, rolls, clock, mug, mugRect };
+  return { v, tw, tcx, platen, sheet2, bez, kb, lamp: lampL, lampRect: lampRect(lampL), plan, rolls, clock, mug, mugRect };
 }
 
 export const horizon = (W: number, H: number) => view(W, H).sh * 0.34;
@@ -57,21 +62,20 @@ export function shake(t: number) {
 /** Alguien pasa corriendo por fuera del ventanal. */
 export const bones = () => (fx.bones = performance.now() / 1000);
 
-/** Cuánto se desplaza el carro, en píxeles del lienzo. */
-export const carriageDx = (L: Layout) => fx.carriage * L.tw * 0.1;
+/** Quedó de la máquina de escribir: el computador no tiene carro que se mueva. */
+export const carriageDx = (_L: Layout) => 0;
 
 export function keyboard(L: Layout) {
-  const { tcx: cx, platen: py, tw: u } = L;
+  const { tcx: cx, kb } = L;
+  const p = kb.p;
   const keys: { x: number; y: number; r: number }[] = [];
   ROWS.forEach((row, i) => {
-    const y = py + u * (0.51 + i * 0.075);
-    const half = u * (0.37 + i * 0.03);
     const n = row.length;
-    const r = u * (0.026 + i * 0.002);
-    for (let k = 0; k < n; k++) keys.push({ x: cx - half + (2 * half * (k + (i % 2 ? 0.5 : 0))) / (n - (i % 2 ? 0 : 1)), y, r });
+    // cada fila va un poco corrida respecto de la de arriba, como en cualquier teclado
+    for (let k = 0; k < n; k++) keys.push({ x: cx + (k - (n - 1) / 2) * p + (i - 1.5) * p * 0.24, y: kb.y + p * (0.62 + i), r: p * 0.4 });
   });
-  const space: Rect = { x: cx - u * 0.27, y: py + u * 0.785, w: u * 0.54, h: Math.max(2, u * 0.026) };
-  const rect: Rect = { x: cx - u * 0.52, y: py + u * 0.47, w: u * 1.04, h: u * 0.37 };
+  const space: Rect = { x: cx - p * 3.3, y: kb.y + p * 4.32, w: p * 6.6, h: p * 0.66 };
+  const rect: Rect = { x: cx - p * 6.5, y: kb.y, w: p * 13, h: p * 5.3 };
   return { keys, space, rect };
 }
 
@@ -327,140 +331,122 @@ function clock(ctx: CanvasRenderingContext2D, cx: number, by: number, r: number,
   ctx.fillRect(Math.round(cx), Math.round(cy), 1, 1);
 }
 
-function typewriter(ctx: CanvasRenderingContext2D, L: Layout, t: number) {
-  const { tcx: cx, platen: py, tw: u, cw: c } = L;
+/** El computador: monitor de tubo con su pie, y el teclado delante. El texto de la pantalla es HTML encima. */
+function computer(ctx: CanvasRenderingContext2D, L: Layout, t: number, doom: boolean) {
+  const { tcx: cx, sheet2: sc, bez: b, kb, v } = L;
+  const p = kb.p;
   const K = keyboard(L);
-  const dx = carriageDx(L);
   const isDown = (i: number) => t - fx.down[i] < 0.13;
-  shadow(ctx, cx + u * 0.05, py + u * 0.68, u * 0.6, u * 0.2);
+  const cas: Rect = { x: sc.x - b * 1.3, y: sc.y - b * 1.2, w: sc.w + b * 2.6, h: sc.h + b * 3.1 };
+  const cb = cas.y + cas.h; // base de la caja
+  const rr = (r: Rect, rad: number) => {
+    ctx.beginPath();
+    ctx.roundRect(Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h), rad);
+  };
 
-  // ── carro: se mueve con el papel ──
-  ctx.save();
-  ctx.translate(dx, 0);
-  if (L.v.port) {
-    // en vertical la hoja se dibuja aquí; en horizontal es el HTML de encima
-    ctx.fillStyle = g(0.93);
-    ctx.fillRect(Math.round(L.sheet2.x), Math.round(L.sheet2.y), Math.round(L.sheet2.w), Math.round(L.sheet2.h));
-  }
-  ctx.fillStyle = g(0.13);
-  ctx.fillRect(cx - c * 0.5, py + u * 0.045, c, u * 0.08);
+  // ── pie del monitor ──
+  const baseY = cb + (kb.y - cb) * 0.55;
+  shadow(ctx, cx + sc.w * 0.03, baseY + b * 0.3, sc.w * 0.34, b * 0.7);
+  ctx.fillStyle = g(0.22);
+  ctx.fillRect(Math.round(cx - sc.w * 0.085), Math.round(cb) - 1, Math.round(sc.w * 0.17), Math.round(baseY - cb) + 1);
   ctx.fillStyle = g(0.6);
-  ctx.fillRect(cx - c * 0.5, py + u * 0.045, c, 1);
-  // rodillo
-  const pg = ctx.createLinearGradient(0, py, 0, py + u * 0.075);
-  pg.addColorStop(0, g(0.7));
-  pg.addColorStop(0.3, g(0.3));
-  pg.addColorStop(1, g(0.03));
-  ctx.fillStyle = pg;
-  ctx.fillRect(cx - c * 0.47, py, c * 0.94, u * 0.075);
-  for (const s of [-1, 1]) {
-    ctx.fillStyle = g(0.1);
-    ctx.beginPath();
-    ctx.ellipse(cx + s * c * 0.5, py + u * 0.04, u * 0.028, u * 0.065, 0, 0, 7);
-    ctx.fill();
-    ctx.fillStyle = g(0.85);
-    ctx.beginPath();
-    ctx.ellipse(cx + s * (c * 0.5 + u * 0.005) - u * 0.006, py + u * 0.035, u * 0.018, u * 0.05, 0, 0, 7);
-    ctx.fill();
-  }
-  // pisapapel con sus rodillos
-  ctx.fillStyle = g(1);
-  ctx.fillRect(cx - c * 0.45, Math.round(py + u * 0.012), c * 0.9, 1);
-  ctx.fillStyle = g(0.15);
-  for (const k of [-0.3, -0.1, 0.1, 0.3]) ctx.fillRect(cx + c * k - u * 0.025, Math.round(py + u * 0.004), u * 0.05, Math.max(2, u * 0.022));
-  // palanca de retorno
-  ctx.strokeStyle = g(0.9);
-  ctx.lineWidth = Math.max(1.5, u * 0.012);
-  ctx.lineCap = 'round';
+  ctx.fillRect(Math.round(cx - sc.w * 0.085), Math.round(cb) - 1, 2, Math.round(baseY - cb) + 1);
+  const bg0 = ctx.createLinearGradient(0, baseY - b * 0.6, 0, baseY + b * 0.6);
+  bg0.addColorStop(0, g(0.85));
+  bg0.addColorStop(1, g(0.35));
+  ctx.fillStyle = bg0;
   ctx.beginPath();
-  ctx.moveTo(cx - c * 0.5, py + u * 0.07);
-  ctx.lineTo(cx - c * 0.5 - u * 0.1, py - u * 0.04);
-  ctx.lineTo(cx - c * 0.5 - u * 0.18, py - u * 0.05);
-  ctx.stroke();
-  ctx.lineCap = 'butt';
-  ctx.lineWidth = 1;
-  ctx.restore();
-
-  // ── cuerpo ──
-  const by0 = py + u * 0.125;
-  const by1 = py + u * 0.46;
-  const bg = ctx.createLinearGradient(0, by0, 0, by1);
-  bg.addColorStop(0, g(0.7));
-  bg.addColorStop(0.12, g(0.36));
-  bg.addColorStop(1, g(0.16));
-  ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.moveTo(cx - u * 0.4, by0);
-  ctx.lineTo(cx + u * 0.4, by0);
-  ctx.lineTo(cx + u * 0.47, by1);
-  ctx.lineTo(cx - u * 0.47, by1);
+  ctx.ellipse(cx, baseY, sc.w * 0.25, b * 0.6, 0, 0, 7);
   ctx.fill();
-  // canasta de tipos
-  const ky = by0 + u * 0.015;
-  ctx.fillStyle = g(0);
-  ctx.beginPath();
-  ctx.ellipse(cx, ky, u * 0.28, u * 0.2, 0, 0, Math.PI);
-  ctx.fill();
-  ctx.strokeStyle = g(0.6);
-  ctx.beginPath();
-  for (let i = 0; i < 25; i++) {
-    const a = (Math.PI * (i + 0.5)) / 25;
-    ctx.moveTo(cx + Math.cos(a) * u * 0.07, ky + Math.sin(a) * u * 0.045 + 1);
-    ctx.lineTo(cx + Math.cos(a) * u * 0.26, ky + Math.sin(a) * u * 0.185);
-  }
-  ctx.stroke();
-  ctx.strokeStyle = g(0.85);
-  ctx.beginPath();
-  ctx.ellipse(cx, ky, u * 0.28, u * 0.2, 0, 0, Math.PI);
-  ctx.stroke();
-  // un tipo sale disparado hacia el rodillo con cada tecla
-  const hit = K.keys.findIndex((_, i) => t - fx.down[i] < 0.09);
-  if (hit >= 0) {
-    const a = Math.PI * (1 - ((hit * 7) % 25 + 0.5) / 25);
-    ctx.strokeStyle = g(1);
-    ctx.lineWidth = Math.max(1.5, u * 0.012);
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * u * 0.1, ky + Math.sin(a) * u * 0.06);
-    ctx.lineTo(cx, py + u * 0.05);
-    ctx.stroke();
-    ctx.lineWidth = 1;
-    ctx.fillStyle = g(1);
-    ctx.fillRect(Math.round(cx - u * 0.012), Math.round(py + u * 0.035), Math.max(2, Math.round(u * 0.024)), Math.max(2, Math.round(u * 0.024)));
-  }
-  // placa de latón
-  ctx.fillStyle = g(0.7, 0.6);
-  ctx.fillRect(Math.round(cx - u * 0.08), Math.round(by0 + u * 0.255), Math.round(u * 0.16), Math.max(2, Math.round(u * 0.028)));
 
-  // ── teclado en gradas ──
+  // ── caja del monitor: plástico claro, con el canto de arriba tomando luz ──
   ctx.fillStyle = g(0.1);
-  ctx.beginPath();
-  ctx.moveTo(cx - u * 0.47, by1);
-  ctx.lineTo(cx + u * 0.47, by1);
-  ctx.lineTo(cx + u * 0.54, py + u * 0.83);
-  ctx.lineTo(cx - u * 0.54, py + u * 0.83);
+  rr({ x: cas.x + b * 0.35, y: cas.y + b * 0.3, w: cas.w, h: cas.h }, b * 0.9);
   ctx.fill();
-  let n = 0;
-  ROWS.forEach((row, i) => {
-    const k0 = K.keys[n];
-    const k1 = K.keys[n + row.length - 1];
-    ctx.fillStyle = g(0.2);
-    ctx.fillRect(k0.x - k0.r, Math.round(k0.y + k0.r * 0.9), k1.x - k0.x + k0.r * 2, 1);
-    for (let k = 0; k < row.length; k++, n++) {
-      const { x, y, r } = K.keys[n];
-      const d = isDown(n) ? r * 0.55 : 0;
-      ctx.fillStyle = d ? g(0.9, 1) : g(1);
-      ctx.beginPath();
-      ctx.ellipse(x, y + d, r, r * 0.8, 0, 0, 7);
-      ctx.fill();
-      ctx.fillStyle = g(0.02);
-      ctx.beginPath();
-      ctx.ellipse(x, y + d - r * 0.08, r * 0.66, r * 0.5, 0, 0, 7);
-      ctx.fill();
+  const cg = ctx.createLinearGradient(0, cas.y, 0, cb);
+  cg.addColorStop(0, g(0.9));
+  cg.addColorStop(0.08, g(0.72));
+  cg.addColorStop(1, g(0.46));
+  ctx.fillStyle = cg;
+  rr(cas, b * 0.9);
+  ctx.fill();
+  // el hueco del tubo y el vidrio
+  ctx.fillStyle = g(0.28);
+  rr({ x: sc.x - b * 0.55, y: sc.y - b * 0.55, w: sc.w + b * 1.1, h: sc.h + b * 1.1 }, b * 0.9);
+  ctx.fill();
+  ctx.fillStyle = g(0.02);
+  rr({ x: sc.x - b * 0.25, y: sc.y - b * 0.25, w: sc.w + b * 0.5, h: sc.h + b * 0.5 }, b * 0.7);
+  ctx.fill();
+  if (v.port && !doom) {
+    // en vertical el texto va abajo: aquí la pantalla solo muestra sus renglones
+    ctx.fillStyle = g(0.9, 1);
+    const lh = Math.max(3, Math.round(sc.h / 11));
+    for (let i = 0; i < 8; i++) {
+      const wv = [0.42, 0.86, 0.8, 0.52, 0, 0.88, 0.74, 0.3][i];
+      if (wv) ctx.fillRect(Math.round(sc.x + sc.w * 0.07), Math.round(sc.y + sc.h * 0.12 + i * lh), Math.round(sc.w * wv), Math.max(1, Math.round(lh * 0.3)));
     }
-  });
-  const sp = isDown(SPACE);
-  ctx.fillStyle = sp ? g(0.9, 1) : g(0.85);
-  ctx.fillRect(Math.round(K.space.x), Math.round(K.space.y + (sp ? K.space.h * 0.7 : 0)), Math.round(K.space.w), Math.round(K.space.h));
+  }
+  // mentón: rejilla, perillas y la luz de encendido
+  const my = Math.round(sc.y + sc.h + b * 1.15);
+  ctx.fillStyle = g(0.2);
+  for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(cas.x + b * 1.6 + i * Math.max(3, b * 0.45)), my - 1, 1, Math.max(3, Math.round(b * 0.6)));
+  for (let i = 0; i < 2; i++) {
+    ctx.fillStyle = g(0.25);
+    ctx.beginPath();
+    ctx.arc(cas.x + cas.w - b * (3.4 + i * 1.3), my + b * 0.2, Math.max(1.5, b * 0.32), 0, 7);
+    ctx.fill();
+  }
+  ctx.fillStyle = doom ? g(0.2) : g(1, 1);
+  ctx.fillRect(Math.round(cas.x + cas.w - b * 1.9), my, Math.max(2, Math.round(b * 0.4)), Math.max(2, Math.round(b * 0.3)));
+
+  // ── teclado: caja baja, en cuña, con su cable ──
+  const kt = kb.y - p * 0.1;
+  const kbot = kb.y + p * 5.3;
+  const hw0 = p * 6.55;
+  const hw1 = p * 6.95;
+  ctx.strokeStyle = g(0.12);
+  ctx.lineWidth = Math.max(1.5, p * 0.09);
+  ctx.beginPath();
+  ctx.moveTo(cx + p * 4.5, kt);
+  ctx.bezierCurveTo(cx + p * 5, kt - p * 1.1, cx + sc.w * 0.3, baseY + p * 0.9, cx + sc.w * 0.21, baseY);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  shadow(ctx, cx + p * 0.4, kbot + p * 0.25, hw1 * 1.04, p * 0.5);
+  const poly = (pts: [number, number][]) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+  };
+  ctx.fillStyle = g(0.2);
+  poly([[cx - hw1, kbot], [cx + hw1, kbot], [cx + hw1, kbot + p * 0.42], [cx - hw1, kbot + p * 0.42]]);
+  ctx.fill();
+  const kg = ctx.createLinearGradient(0, kt, 0, kbot);
+  kg.addColorStop(0, g(0.86));
+  kg.addColorStop(0.1, g(0.66));
+  kg.addColorStop(1, g(0.5));
+  ctx.fillStyle = kg;
+  poly([[cx - hw0, kt], [cx + hw0, kt], [cx + hw1, kbot], [cx - hw1, kbot]]);
+  ctx.fill();
+  // el foso de las teclas
+  ctx.fillStyle = g(0.05);
+  poly([[cx - p * 6.1, kb.y + p * 0.12], [cx + p * 6.1, kb.y + p * 0.12], [cx + p * 6.3, kb.y + p * 5.1], [cx - p * 6.3, kb.y + p * 5.1]]);
+  ctx.fill();
+  const cap = (x: number, y: number, w: number, h: number, dn: boolean) => {
+    const d = dn ? Math.max(1, Math.round(p * 0.1)) : 0;
+    const X = Math.round(x);
+    const Y = Math.round(y) + d;
+    const Wd = Math.max(2, Math.round(w));
+    const Hd = Math.max(2, Math.round(h));
+    if (!dn) {
+      // el faldón de la tecla, que desaparece cuando se hunde
+      ctx.fillStyle = g(0.3);
+      ctx.fillRect(X, Y + Hd, Wd, Math.max(1, Math.round(p * 0.12)));
+    }
+    ctx.fillStyle = dn ? g(0.6, 0.35) : g(0.95);
+    ctx.fillRect(X, Y, Wd, Hd);
+  };
+  K.keys.forEach((k, i) => cap(k.x - k.r, k.y - k.r, k.r * 2, k.r * 1.8, isDown(i)));
+  cap(K.space.x, K.space.y, K.space.w, K.space.h, isDown(SPACE));
 }
 
 function mug(ctx: CanvasRenderingContext2D, cx: number, by: number, r: number, lifted = false) {
@@ -718,7 +704,7 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
     clock(ctx, L.clock.x, L.clock.y, L.clock.r, env.hour, env.still ? 0 : new Date().getSeconds());
   }
 
-  typewriter(ctx, L, t);
+  computer(ctx, L, t, !!env.doom);
   {
     // el jarro: con un toque sube para un sorbo y vuelve; en reposo humea
     const k = (performance.now() / 1000 - fx.sip) / 1.3;
