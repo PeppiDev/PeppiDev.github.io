@@ -7,9 +7,35 @@ import { fbm, g } from '../dither';
 import { rain } from './exterior';
 import * as estribor from './estribor';
 import { voyage } from './voyage';
+import telDay from '../../assets/cabina/telegrafo_dia.png?url';
+import telNight from '../../assets/cabina/telegrafo_noche.png?url';
+import pilDay from '../../assets/cabina/piloto_dia.png?url';
+import pilNight from '../../assets/cabina/piloto_noche.png?url';
+import wheelDay from '../../assets/cabina/rueda_dia.png?url';
+import wheelNight from '../../assets/cabina/rueda_noche.png?url';
 import type { Env, Rect } from './types';
 
 export const DIALS = 6;
+
+// Piezas modeladas y sombreadas aparte. No traen color sino cantidades (R = luz, G = ámbar),
+// en dos luces: de día y con la lámpara de noche. Aquí se mezclan y después se traman.
+type Pair = [HTMLImageElement, HTMLImageElement];
+const load = (day: string, night: string): Pair => [day, night].map((src) => Object.assign(new Image(), { src })) as Pair;
+const SPR = { tel: load(telDay, telNight), pil: load(pilDay, pilNight), wheel: load(wheelDay, wheelNight) };
+const ready = (p: Pair) => p.every((i) => i.complete && i.naturalWidth > 0);
+/** Dibuja un recorte del sprite: la versión de noche debajo y la de día encima, según cuánta noche haya. */
+function sprite(ctx: CanvasRenderingContext2D, p: Pair, night: number, sx: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
+  const smooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  if (night > 0) ctx.drawImage(p[1], sx, 0, sw, sh, dx, dy, dw, dh);
+  if (night < 1) {
+    ctx.globalAlpha = 1 - night;
+    ctx.drawImage(p[0], sx, 0, sw, sh, dx, dy, dw, dh);
+    ctx.globalAlpha = 1;
+  }
+  ctx.imageSmoothingEnabled = smooth;
+}
 
 export function layout(W: number, H: number) {
   const port = H > W * 1.05;
@@ -41,7 +67,8 @@ export function layout(W: number, H: number) {
   const pilot: Rect = { x: W / 2 - hs * 2.6, y: headY - hs * 1.2, w: hs * 5.2, h: shelf0 - headY + hs * 1.2 };
   /** el telégrafo de máquinas: zona clickeable (solo en horizontal) */
   const tr = H * 0.07;
-  const telegraph: Rect | null = port ? null : { x: W * 0.075 - tr * 1.5, y: shelf0 - tr * 3.25, w: tr * 3, h: tr * 3.25 + (shelf1 - shelf0) * 0.5 };
+  const tcy = (shelf0 + shelf1) / 2 - tr * 2.5; // centro de la esfera: la base se apoya en la repisa
+  const telegraph: Rect | null = port ? null : { x: W * 0.075 - tr * 1.6, y: tcy - tr * 1.6, w: tr * 3.2, h: tr * 4.1 };
   return { port, far, hz, vx: W / 2, shelf0, shelf1, dials, board, log, pilot, telegraph };
 }
 
@@ -390,6 +417,15 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
   const wy = far.y1 - fh * 0.04;
   ctx.fillStyle = g(0.08);
   ctx.fillRect(Math.round(wx - wr * 0.12), Math.round(wy), Math.round(wr * 0.24), shelf0 - Math.round(wy));
+  const turn = env.still ? 0.1 : Math.sin(t * 0.45) * 0.24 + Math.sin(t * 1.3) * 0.05;
+  if (ready(SPR.wheel)) {
+    const s = wr / 100; // el aro mide 100 px de radio en el sprite
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(turn);
+    sprite(ctx, SPR.wheel, night, 0, 300, 300, -150 * s, -150 * s, 300 * s, 300 * s);
+    ctx.restore();
+  } else {
   // madera clara: se recorta contra el muro oscuro bajo los ventanales
   ctx.strokeStyle = g(0.62);
   ctx.lineWidth = Math.max(2, wr * 0.13);
@@ -398,7 +434,6 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
   ctx.stroke();
   ctx.lineWidth = Math.max(1.5, wr * 0.07);
   ctx.beginPath();
-  const turn = env.still ? 0.1 : Math.sin(t * 0.45) * 0.24 + Math.sin(t * 1.3) * 0.05;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + turn;
     ctx.moveTo(wx, wy);
@@ -426,6 +461,7 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
   ctx.beginPath();
   ctx.arc(wx, wy, Math.max(2, wr * 0.13), 0, 7);
   ctx.fill();
+  }
 
   // ── El timonel (yo), de espaldas y a contraluz, con gorro de piloto ──
   {
@@ -482,6 +518,16 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     }
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'miter';
+    if (!front && ready(SPR.pil)) {
+      // de espaldas: el cuerpo modelado, cortado donde lo tapa la consola
+      const s = hs / 32.01; // la cabeza mide 32 px de radio en el sprite
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(hx - hs * 4, 0, hs * 8, shelf0);
+      ctx.clip();
+      sprite(ctx, SPR.pil, night, 0, 224, 352, hx - 112 * s, hy - 51.2 * s, 224 * s, 352 * s);
+      ctx.restore();
+    } else {
     ctx.strokeStyle = g(0.7);
     ctx.lineWidth = 2;
     torso();
@@ -611,6 +657,7 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     // costura del casco
     ctx.fillStyle = g(0.4);
     ctx.fillRect(Math.round(hx), Math.round(hy - hs * 0.95), 1, Math.round(hs * 0.8));
+    }
     }
     ctx.restore();
   }
@@ -768,13 +815,18 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
   if (!L.port) {
     const tx = W * 0.075;
     const tr = H * 0.07;
-    const ty = shelf0 - tr * 1.75;
+    const ty = (shelf0 + shelf1) / 2 - tr * 2.5;
     ctx.fillStyle = g(0);
     ctx.globalAlpha = 0.6;
     ctx.beginPath();
     ctx.ellipse(tx + tr * 0.5, shelf0 + (shelf1 - shelf0) * 0.5, tr * 1.2, (shelf1 - shelf0) * 0.4, 0, 0, 7);
     ctx.fill();
     ctx.globalAlpha = 1;
+    if (ready(SPR.tel)) {
+      const s = tr / 61.92; // radio de la esfera en el sprite
+      const f = Math.round((Math.max(0, Math.min(3, voyage.lever)) / 3) * 12);
+      sprite(ctx, SPR.tel, night, f * 230, 230, 290, tx - 110.9 * s, ty - 121.1 * s, 230 * s, 290 * s);
+    } else {
     const col = ctx.createLinearGradient(tx - tr * 0.3, 0, tx + tr * 0.3, 0);
     col.addColorStop(0, g(0.8));
     col.addColorStop(0.4, g(0.35));
@@ -824,6 +876,7 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     ctx.beginPath();
     ctx.arc(tx + Math.cos(a) * tr * 1.4, ty + Math.sin(a) * tr * 1.4, Math.max(2, tr * 0.16), 0, 7);
     ctx.fill();
+    }
   }
 
   // ── Atril: la bitácora va apoyada aquí ──
