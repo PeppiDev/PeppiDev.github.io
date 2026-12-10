@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { localize, tr } from './i18n';
 import * as audio from './audio';
-import { clockLabel, cond, loadWeather, palette, sunPosition, tick, weatherLabel } from './conditions';
+import { cond, loadWeather, palette, sunPosition, tick } from './conditions';
 import { g, Renderer, type Palette, type Sky } from './dither';
 import { friends, type Friend } from '../data/friends';
 import * as bunker from './scenes/bunker';
@@ -61,8 +61,6 @@ function refresh() {
   const root = document.documentElement.style;
   root.setProperty('--ink', css(pal.ink));
   root.setProperty('--sky', css(pal.zenith));
-  const temp = cond.temp === null ? tr('sin señal', 'no signal') : `${Math.round(cond.temp)} °C`;
-  $('#live').textContent = `Chillán · ${clockLabel()} · ${temp} · ${weatherLabel()}`;
   setDial(4, cond.temp);
   setDial(5, cond.wind);
 }
