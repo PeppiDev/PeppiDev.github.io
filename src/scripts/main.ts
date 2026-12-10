@@ -1043,7 +1043,6 @@ const sndBtn = $('#snd');
 const showSnd = (on: boolean) => {
   ui.toggleAttribute('data-snd', on);
   sndBtn.setAttribute('aria-pressed', String(on));
-  sndBtn.textContent = on ? tr('Sonido · sí', 'Sound · on') : tr('Sonido · no', 'Sound · off');
 };
 showSnd(audio.enabled());
 // activado por defecto. El navegador no deja sonar nada hasta que el visitante

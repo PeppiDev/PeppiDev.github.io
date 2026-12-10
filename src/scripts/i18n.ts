@@ -7,8 +7,8 @@ export const lang: Lang = document.documentElement.lang === 'es' ? 'es' : 'en';
 export const tr = (es: string, en: string) => (lang === 'es' ? es : en);
 
 const TEXT: [string, string | string[]][] = [
-  ['.bar nav a', ['Outside', 'About', 'Projects', 'Contact']],
-  ['#snd', 'Sound · on'],
+  ['.bar nav .lbl', ['Home<span class="long"> page</span>', 'About', 'Projects', 'Contact']],
+  ['#snd .lbl', 'Sound'],
   ['[data-scene="taller"] > .back', '← Leave the hangar'],
   ['#look', 'Look to starboard →'],
   ['[data-lamp] b', ['Lamp', 'Lamp']],
@@ -80,7 +80,8 @@ export function localize() {
   const b = document.querySelector<HTMLElement>('#lng');
   if (b) {
     const other: Lang = lang === 'es' ? 'en' : 'es';
-    b.textContent = other.toUpperCase();
+    const cells = (l: Lang) => [...l.toUpperCase()].map((c) => `<span class="flap">${c}</span>`).join('');
+    b.innerHTML = cells(lang);
     b.setAttribute('lang', other);
     b.setAttribute('aria-label', other === 'en' ? 'Switch to English' : 'Cambiar a español');
     b.addEventListener('click', () => {
@@ -91,7 +92,13 @@ export function localize() {
       }
       const u = new URL(location.href);
       u.searchParams.set('lang', other);
-      location.replace(u);
+      // las solapas giran al otro idioma antes de recargar
+      const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      b.querySelectorAll('.flap').forEach((c, i) => {
+        c.classList.add('flip');
+        setTimeout(() => (c.textContent = other.toUpperCase()[i]), 170 + i * 70);
+      });
+      setTimeout(() => location.replace(u), quick ? 0 : 560);
     });
   }
   document.documentElement.dataset.ready = '';
