@@ -17,8 +17,8 @@ export function layout(W: number, H: number) {
   const hcx = Math.round(port ? W * 0.66 : W * 0.785);
   const hbase = hz + Math.round((H - hz) * 0.36);
   const zl = Math.round(port ? W * 0.9 : Math.min(W * 0.54, H * 1.3));
-  const zcx = Math.round(port ? W * 0.5 : W * 0.4);
-  const zcy = Math.round(port ? H * 0.44 : H * 0.485);
+  const zcx = Math.round(port ? W * 0.52 : W * 0.62);
+  const zcy = Math.round(port ? H * 0.36 : H * 0.33);
   const mx = Math.round(port ? W * 0.15 : W * 0.115);
   const mh = Math.round(H * (port ? 0.24 : 0.3));
   const mbase = hz + Math.round((H - hz) * 0.22);
@@ -108,6 +108,7 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
 
   const bob = env.still ? 0 : Math.round(Math.sin(t * 0.45) * 2);
   drawLZ20(ctx, L.zcx, L.zcy + bob, L.zl, env.still ? 0 : t);
+  drawMoorRope(ctx, L, bob, env.still ? 0 : t);
 
   if (env.rain > 0) rain(ctx, W, H, t, env.rain);
 }
@@ -464,6 +465,26 @@ function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
   ctx.fill();
   ctx.fillStyle = g(0.9, 1);
   ctx.fillRect(sx + Math.round(sw * 0.56), mbase - Math.round(sh * 0.7), Math.max(2, Math.round(sw * 0.24)), Math.max(2, Math.round(sh * 0.36)));
+}
+
+/** Cuerda de amarre: sale de la punta de la antena y llega a la proa del LZ 20.
+ *  Lleva una leve catenaria que cambia despacio con el tiempo. */
+function drawMoorRope(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, bob: number, t: number) {
+  const { mx, mh, mbase, zcx, zcy, zl } = L;
+  const x0 = Math.round(mx) + 0.5;
+  const y0 = Math.round(mbase - mh - mh * 0.08) + 0.5;
+  const x1 = Math.round(zcx - zl / 2) + 1.5; // proa
+  const y1 = Math.round(zcy + bob) + 0.5;
+  const sag = Math.hypot(x1 - x0, y1 - y0) * (0.035 + 0.008 * Math.sin(t * 0.7));
+  ctx.strokeStyle = g(0.75);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1);
+  ctx.stroke();
+  // argolla en la punta de la antena
+  ctx.fillStyle = g(0.9);
+  ctx.fillRect(x0 - 1, y0 - 1, 3, 3);
 }
 
 export function rain(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, amount: number) {
