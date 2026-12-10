@@ -16,14 +16,14 @@ const TEXT: [string, string | string[]][] = [
   [
     '#sheet2 p:not([data-type])',
     [
-      'Before I ever touched a line of code, I was already spending whole afternoons in front of an Olidata running Windows XP — the old family desktop, the same one I kept an eye on while my brother studied computer science and kept an eye on me. I didn’t choose programming so much as it found me there, little by little.',
+      'Before I ever touched a line of code, I was already spending whole afternoons in front of an Olidata running Windows XP, the old family desktop, the same one I kept an eye on while my brother studied computer science and kept an eye on me. I didn’t choose programming so much as it found me there, little by little.',
       'For a while I thought my path would be a different one: the Air Force. But here I am.',
-      'That love of flying never went away; it just changed shape. It began with Flyboys, a 2006 film — the same year I was born — and it stayed, turning over the years into a genuine fascination with the engineering behind vintage aircraft. Zeppelins above all: not out of childhood nostalgia, but with the same kind of attention I give a mechanical watch, an analog gauge, a radio station — things where every part has a reason to be there.',
+      'That love of flying never went away; it just changed shape. It began with Flyboys, a 2006 film, the same year I was born, and it stayed, turning over the years into a genuine fascination with the engineering behind vintage aircraft. Zeppelins above all: not out of childhood nostalgia, but with the same kind of attention I give a mechanical watch, an analog gauge, a radio station: things where every part has a reason to be there.',
     ],
   ],
   [
     '#sheet2 p[data-type]',
-    'I’m from Chillán. I left a technical high school with a programmer’s diploma, and I’m still studying today — cybersecurity this time. In between, I keep going back to the same saga, as I have for years: Metro. Maybe because it’s the closest thing, in video game form, to what I truly like: mechanisms and instruments, things you understand better the longer you look at them.',
+    'I’m from Chillán. I left a technical high school with a programmer’s diploma, and I’m still studying today, cybersecurity this time. In between, I keep going back to the same saga, as I have for years: Metro. Maybe because it’s the closest thing, in video game form, to what I truly like: mechanisms and instruments, things you understand better the longer you look at them.',
   ],
   ['[data-scene="lz20"] > a.back', '← Disembark'],
   ['#log .stack li:last-child', 'MIT license'],
