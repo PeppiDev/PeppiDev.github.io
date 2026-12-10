@@ -80,7 +80,7 @@ interface Dial {
 const dials: Dial[] = [
   { label: tr('Fuentes', 'Sources'), sub: 'SoundCloud · Bandcamp<br>Subsonic · SD', min: 0, max: 6, value: 4, step: 1 },
   { label: tr('Formatos', 'Formats'), sub: 'MP3 · AAC · FLAC', min: 0, max: 6, value: 3, step: 1 },
-  { label: tr('Temas', 'Themes'), sub: tr('con visualizador de espectro', 'with spectrum visualizer'), min: 0, max: 10, value: 7, step: 1 },
+  { label: tr('Temas', 'Themes'), sub: tr('con visualizador<br>de espectro', 'with spectrum<br>visualizer'), min: 0, max: 10, value: 7, step: 1 },
   { label: 'FLAC kHz', sub: tr('hasta 24-bit / 96 kHz', 'up to 24-bit / 96 kHz'), min: 0, max: 120, value: 96, step: 20 },
   { label: 'Temp °C', sub: tr('Chillán, ahora', 'Chillán, right now'), min: -10, max: 40, value: null, step: 10 },
   { label: tr('Viento km/h', 'Wind km/h'), sub: tr('Chillán, ahora', 'Chillán, right now'), min: 0, max: 60, value: null, step: 10 },
