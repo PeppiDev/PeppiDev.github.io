@@ -6,31 +6,29 @@ import { g } from '../dither';
 import { FINENESS, profile } from '../zeppelin';
 import { deskY, lamp, lampLight, lampRect, paper, room, shadow, view, windowPane, type Lamp, breach, brokenPane, rubble, cracks } from './desk';
 import { rain } from './exterior';
-import { cond } from '../conditions';
 import type { Env, Rect } from './types';
 
 export function layout(W: number, H: number) {
   const v = view(W, H);
   const S = v.sh;
   // La máquina manda: va al centro-izquierda, con una sola hoja que lleva todo el texto.
-  // Su ancho se elige para que la hoja quede más alta que ancha y el texto quepa entero.
-  const tw = v.port ? Math.min(W * 0.36, S * 0.52) : Math.min(W * 0.36, S * 0.5);
-  const tcx = W * (v.port ? 0.52 : 0.36);
+  // Es de carro ancho: la hoja va apaisada y ocupa casi media pantalla, para que la letra sea grande.
+  const tw = v.port ? Math.min(W * 0.36, S * 0.52) : Math.min(W * 0.3, S * 0.46); // ancho del cuerpo
+  const tcx = W * (v.port ? 0.52 : 0.345);
+  const cw = v.port ? tw : (W * 0.46) / 0.86; // ancho del carro
   const platen = Math.round(S * 0.985 - tw * 0.82); // borde superior del rodillo
-  const top = v.port ? platen - tw * 0.8 : S * 0.062;
+  const top = v.port ? platen - tw * 0.8 : S * 0.125; // bajo el botón de salida
   /** la hoja, todavía en la máquina */
-  const sheet2: Rect = { x: tcx - tw * 0.43, y: top, w: tw * 0.86, h: platen + 2 - top };
+  const sheet2: Rect = { x: tcx - cw * 0.43, y: top, w: cw * 0.86, h: platen + 2 - top };
   const lampL: Lamp = { bx: W * (v.port ? 0.88 : 0.9), by: S * 0.66, s: Math.min(S * 0.46, W * 0.36), dir: -1 };
   // lo que acompaña a la máquina, a su derecha: el plano contra el muro, los rollos, el reloj y el jarro
-  const plan = v.port ? { x: W * 0.03, y: S * 0.2, w: W * 0.36 } : { x: W * 0.575, y: S * 0.17, w: W * 0.225 };
-  const rolls = v.port ? { x: W * 0.05, len: W * 0.2 } : { x: W * 0.59, len: W * 0.15 };
-  const clock = v.port ? { x: W * 0.765, y: deskY(v, 0.07), r: S * 0.06 } : { x: W * 0.69, y: deskY(v, 0.4), r: S * 0.088 };
+  const plan = v.port ? { x: W * 0.03, y: S * 0.2, w: W * 0.36 } : { x: W * 0.605, y: S * 0.17, w: W * 0.2 };
+  const rolls = v.port ? { x: W * 0.05, len: W * 0.2 } : { x: W * 0.615, len: W * 0.14 };
+  const clock = v.port ? { x: W * 0.765, y: deskY(v, 0.07), r: S * 0.06 } : { x: W * 0.7, y: deskY(v, 0.4), r: S * 0.088 };
   const mr = S * 0.034;
   const mug = { x: W * (v.port ? 0.86 : 0.87), y: S * (v.port ? 0.93 : 0.9), r: mr };
   const mugRect: Rect = { x: mug.x - mr * 1.4, y: mug.y - mr * 2.4, w: mr * 3.3, h: mr * 2.9 };
-  /** termómetro de esfera, en el muro */
-  const thermo = v.port ? null : { x: W * 0.115, y: S * 0.3, r: S * 0.075 };
-  return { v, tw, tcx, platen, sheet2, lamp: lampL, lampRect: lampRect(lampL), plan, rolls, clock, mug, mugRect, thermo };
+  return { v, tw, cw, tcx, platen, sheet2, lamp: lampL, lampRect: lampRect(lampL), plan, rolls, clock, mug, mugRect };
 }
 
 export const horizon = (W: number, H: number) => view(W, H).sh * 0.34;
@@ -329,72 +327,8 @@ function clock(ctx: CanvasRenderingContext2D, cx: number, by: number, r: number,
   ctx.fillRect(Math.round(cx), Math.round(cy), 1, 1);
 }
 
-/** Termómetro de esfera colgado del muro: de −10 a 40 °C, con la temperatura de afuera. */
-function thermometer(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, temp: number | null) {
-  ctx.fillStyle = g(0);
-  ctx.globalAlpha = 0.55;
-  ctx.beginPath();
-  ctx.arc(cx + r * 0.14, cy + r * 0.16, r * 1.04, 0, 7);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  // gancho y clavo
-  ctx.fillStyle = g(0.6);
-  ctx.fillRect(Math.round(cx) - 1, Math.round(cy - r * 1.22), 2, Math.round(r * 0.26));
-  ctx.fillStyle = g(0.9);
-  ctx.fillRect(Math.round(cx) - 1, Math.round(cy - r * 1.25), 3, 2);
-  const bz = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  bz.addColorStop(0, g(1));
-  bz.addColorStop(0.5, g(0.45));
-  bz.addColorStop(1, g(0.12));
-  ctx.fillStyle = bz;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, 7);
-  ctx.fill();
-  ctx.fillStyle = g(0);
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.9, 0, 7);
-  ctx.fill();
-  ctx.fillStyle = g(1);
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.87, 0, 7);
-  ctx.fill();
-  // escala: 270° de recorrido, una raya por grado par y número cada diez
-  const A = (tC: number) => (-135 + (270 * (tC + 10)) / 50) * (Math.PI / 180);
-  ctx.fillStyle = g(0);
-  for (let tC = -10; tC <= 40; tC += 2) {
-    const a = A(tC);
-    const ten = tC % 10 === 0;
-    const r0 = r * (ten ? 0.68 : 0.76);
-    const n = Math.max(1, Math.round(r * 0.84 - r0));
-    for (let k = 0; k <= n; k++) ctx.fillRect(Math.round(cx + Math.sin(a) * (r0 + k)), Math.round(cy - Math.cos(a) * (r0 + k)), 1, 1);
-  }
-  const u = Math.max(1, Math.round(r / 42));
-  for (let tC = -10; tC <= 40; tC += 10) {
-    const a = A(tC);
-    digits(ctx, String(tC), cx + Math.sin(a) * r * 0.5 + 0.5, cy - Math.cos(a) * r * 0.5 + 0.5, u);
-  }
-  // aguja ámbar; sin dato, descansa en el tope de abajo
-  const a = A(temp === null ? -12 : Math.max(-12, Math.min(42, temp)));
-  ctx.strokeStyle = g(0);
-  ctx.lineWidth = Math.max(2, r * 0.07);
-  ctx.beginPath();
-  ctx.moveTo(cx - Math.sin(a) * r * 0.16, cy + Math.cos(a) * r * 0.16);
-  ctx.lineTo(cx + Math.sin(a) * r * 0.74, cy - Math.cos(a) * r * 0.74);
-  ctx.stroke();
-  ctx.strokeStyle = g(0.9, 1);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + Math.sin(a) * r * 0.72, cy - Math.cos(a) * r * 0.72);
-  ctx.stroke();
-  ctx.fillStyle = g(0);
-  ctx.beginPath();
-  ctx.arc(cx, cy, Math.max(1.5, r * 0.08), 0, 7);
-  ctx.fill();
-}
-
 function typewriter(ctx: CanvasRenderingContext2D, L: Layout, t: number) {
-  const { tcx: cx, platen: py, tw: u } = L;
+  const { tcx: cx, platen: py, tw: u, cw: c } = L;
   const K = keyboard(L);
   const dx = carriageDx(L);
   const isDown = (i: number) => t - fx.down[i] < 0.13;
@@ -409,39 +343,39 @@ function typewriter(ctx: CanvasRenderingContext2D, L: Layout, t: number) {
     ctx.fillRect(Math.round(L.sheet2.x), Math.round(L.sheet2.y), Math.round(L.sheet2.w), Math.round(L.sheet2.h));
   }
   ctx.fillStyle = g(0.13);
-  ctx.fillRect(cx - u * 0.5, py + u * 0.045, u, u * 0.08);
+  ctx.fillRect(cx - c * 0.5, py + u * 0.045, c, u * 0.08);
   ctx.fillStyle = g(0.6);
-  ctx.fillRect(cx - u * 0.5, py + u * 0.045, u, 1);
+  ctx.fillRect(cx - c * 0.5, py + u * 0.045, c, 1);
   // rodillo
   const pg = ctx.createLinearGradient(0, py, 0, py + u * 0.075);
   pg.addColorStop(0, g(0.7));
   pg.addColorStop(0.3, g(0.3));
   pg.addColorStop(1, g(0.03));
   ctx.fillStyle = pg;
-  ctx.fillRect(cx - u * 0.47, py, u * 0.94, u * 0.075);
+  ctx.fillRect(cx - c * 0.47, py, c * 0.94, u * 0.075);
   for (const s of [-1, 1]) {
     ctx.fillStyle = g(0.1);
     ctx.beginPath();
-    ctx.ellipse(cx + s * u * 0.5, py + u * 0.04, u * 0.028, u * 0.065, 0, 0, 7);
+    ctx.ellipse(cx + s * c * 0.5, py + u * 0.04, u * 0.028, u * 0.065, 0, 0, 7);
     ctx.fill();
     ctx.fillStyle = g(0.85);
     ctx.beginPath();
-    ctx.ellipse(cx + s * u * 0.505 - u * 0.006, py + u * 0.035, u * 0.018, u * 0.05, 0, 0, 7);
+    ctx.ellipse(cx + s * (c * 0.5 + u * 0.005) - u * 0.006, py + u * 0.035, u * 0.018, u * 0.05, 0, 0, 7);
     ctx.fill();
   }
   // pisapapel con sus rodillos
   ctx.fillStyle = g(1);
-  ctx.fillRect(cx - u * 0.45, Math.round(py + u * 0.012), u * 0.9, 1);
+  ctx.fillRect(cx - c * 0.45, Math.round(py + u * 0.012), c * 0.9, 1);
   ctx.fillStyle = g(0.15);
-  for (const k of [-0.24, 0.24]) ctx.fillRect(cx + u * k - u * 0.025, Math.round(py + u * 0.004), u * 0.05, Math.max(2, u * 0.022));
+  for (const k of [-0.3, -0.1, 0.1, 0.3]) ctx.fillRect(cx + c * k - u * 0.025, Math.round(py + u * 0.004), u * 0.05, Math.max(2, u * 0.022));
   // palanca de retorno
   ctx.strokeStyle = g(0.9);
   ctx.lineWidth = Math.max(1.5, u * 0.012);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx - u * 0.5, py + u * 0.07);
-  ctx.lineTo(cx - u * 0.6, py - u * 0.04);
-  ctx.lineTo(cx - u * 0.68, py - u * 0.05);
+  ctx.moveTo(cx - c * 0.5, py + u * 0.07);
+  ctx.lineTo(cx - c * 0.5 - u * 0.1, py - u * 0.04);
+  ctx.lineTo(cx - c * 0.5 - u * 0.18, py - u * 0.05);
   ctx.stroke();
   ctx.lineCap = 'butt';
   ctx.lineWidth = 1;
@@ -722,7 +656,6 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
   }
 
   // Al fondo del tablero: el plano del LZ 20 apoyado contra el muro
-  if (L.thermo && !env.doom) thermometer(ctx, L.thermo.x, L.thermo.y, L.thermo.r, cond.temp);
   blueprint(ctx, L.plan.x, L.plan.y, L.plan.w, v.back + S * 0.02);
   if (env.doom) {
     // el plano: chamuscado, con una esquina menos

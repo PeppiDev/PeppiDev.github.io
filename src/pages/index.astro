@@ -612,7 +612,9 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
   #sheet2 {
     display: flex;
     flex-direction: column;
-    padding: calc(var(--sw, 400px) * 0.04) calc(var(--sw, 400px) * 0.05) calc(var(--sw, 400px) * 0.025);
+    /* main.ts busca la letra más grande con la que el texto cabe entero en la hoja */
+    font-size: var(--fs, 13px);
+    padding: 1.5em 2.4em 1em;
     /* sale del rodillo echada hacia atrás, con la punta vencida */
     transform-origin: 50% 100%;
     transform: translateX(var(--car, 0px)) perspective(700px) rotateX(13deg) rotateZ(0.7deg);
@@ -715,12 +717,12 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     animation: blink 0.5s steps(2) infinite;
   }
   #sheet2 > p {
-    font-size: clamp(8.5px, calc(var(--sw, 400px) * 0.0272), 15px);
-    line-height: 1.52;
-    margin-bottom: 0.6em;
+    font-size: 1em;
+    line-height: 1.55;
+    margin-bottom: 0.7em;
   }
   #sheet2 > h2 {
-    font-size: clamp(1.2rem, calc(var(--sw, 400px) * 0.075), 3rem);
+    font-size: 2.5em;
     margin-bottom: 0.3em;
   }
   #sheet2 [data-type] {
@@ -732,6 +734,10 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
   /* en la máquina el papel sube línea a línea: lo pendiente no ocupa lugar */
   #sheet2 .pending {
     display: none;
+  }
+  /* al medir si el texto cabe, lo pendiente sí cuenta */
+  #sheet2.measure .pending {
+    display: inline;
   }
   .lampbtn {
     appearance: none;
@@ -1216,10 +1222,8 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
       background: rgb(var(--ink));
     }
     #sheet2 {
-      padding: 1.3rem 1.4rem 1rem;
-    }
-    #sheet2 > p {
       font-size: 0.8rem;
+      padding: 1.3rem 1.4rem 1rem;
     }
     #sheet2 > h2 {
       font-size: clamp(1.8rem, 9vw, 3rem);

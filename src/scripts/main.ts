@@ -258,6 +258,23 @@ document.querySelectorAll<HTMLElement>('.spot[data-to]').forEach((el) => {
   for (const ev of ['pointerleave', 'blur', 'click']) el.addEventListener(ev, set(0));
 });
 
+/** La hoja de la máquina: busca la letra más grande con la que todo el texto cabe sin desplazarse. */
+function fitSheet() {
+  const el = $('#sheet2');
+  if (taller.layout(R.W, R.H).v.port || !el.clientHeight) return el.style.removeProperty('--fs');
+  el.classList.add('measure');
+  let lo = 8;
+  let hi = 24;
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + hi) / 2;
+    el.style.setProperty('--fs', `${mid}px`);
+    if (el.scrollHeight <= el.clientHeight) lo = mid;
+    else hi = mid;
+  }
+  el.style.setProperty('--fs', `${lo.toFixed(2)}px`);
+  el.classList.remove('measure');
+}
+
 function place() {
   const k = R.scale;
   const L = exterior.layout(R.W, R.H);
@@ -278,8 +295,7 @@ function place() {
   };
   const T = taller.layout(R.W, R.H);
   put('#sheet2', T.v.port ? null : T.sheet2);
-  // la letra de la hoja se mide contra su ancho, para que el texto quepa entero
-  $('#sheet2').style.setProperty('--sw', `${T.sheet2.w * k}px`);
+  fitSheet();
   put('[data-scene="taller"] .lampbtn', T.lampRect);
   put('#keys', taller.keyboard(T).rect);
   put('#mugT', T.mugRect);
@@ -348,7 +364,10 @@ function show(id: SceneId) {
   if (id === 'lz20') {
     dials.forEach((d, i) => setDial(i, d.value, true));
   }
-  if (id === 'taller') typeSheet();
+  if (id === 'taller') {
+    fitSheet();
+    typeSheet();
+  }
 }
 
 // ── Navegación por click: acercarse al lugar, disolver, entrar ───────────
@@ -1104,6 +1123,7 @@ function frame(now: number) {
 
 // ── Arranque ─────────────────────────────────────────────────────────────
 
+void document.fonts.ready.then(fitSheet);
 buildDials();
 refresh();
 place();
