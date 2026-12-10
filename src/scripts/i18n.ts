@@ -12,11 +12,9 @@ const TEXT: [string, string | string[]][] = [
   ['[data-scene="taller"] > .back', '← Leave the hangar'],
   ['#look span', 'Starboard'],
   ['#lookback span', 'Helm'],
-  ['#sheet1 .kicker', 'Hangar · workshop'],
-  ['#sheet1 h2', 'About me'],
-  ['#sheet1 .role', 'Programmer · cybersecurity student · Chillán'],
+  ['#sheet2 h2', 'About me'],
   [
-    '#sheet1 p:not(.mono)',
+    '#sheet2 p:not([data-type])',
     [
       'Before I ever touched a line of code, I was already spending whole afternoons in front of an Olidata running Windows XP — the old family desktop, the same one I kept an eye on while my brother studied computer science and kept an eye on me. I didn’t choose programming so much as it found me there, little by little.',
       'For a while I thought my path would be a different one: the Air Force. But here I am.',
@@ -47,10 +45,10 @@ const TEXT: [string, string | string[]][] = [
 const ATTR: [string, string, string][] = [
   ['.bar nav', 'aria-label', 'Places'],
   ['#keys', 'aria-label', 'Typewriter keyboard: press the keys'],
-  ['#sheet2', 'aria-label', 'About me, second sheet'],
   ['#pilot', 'aria-label', 'The helmsman: give him a tap'],
   ['#lampS', 'aria-label', 'Table lamp: turn on or off'],
   ['#mug', 'aria-label', 'Coffee mug'],
+  ['#mugT', 'aria-label', 'Coffee mug'],
   ['.knob[data-k="0"]', 'aria-label', 'Tuning knob: turn it'],
   ['.knob[data-k="1"]', 'aria-label', 'Volume knob: turn it'],
   ['.knob[data-k="2"]', 'aria-label', 'Tone knob: turn it'],

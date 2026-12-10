@@ -87,11 +87,10 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
           <button class="spot lampbtn" type="button" data-lamp aria-pressed="false" aria-label="Lámpara"></button>
           <p class="mono say" id="say7" role="status"></p>
           <button class="hot" id="keys" type="button" aria-label="Teclado de la máquina de escribir: presiona las teclas"></button>
+          <button class="hot" id="mugT" type="button" aria-label="Jarro de café"></button>
           <div class="papers">
-            <article class="sheet" id="sheet1">
-              <p class="mono kicker">Hangar · taller</p>
+            <article class="sheet" id="sheet2">
               <h2 tabindex="-1">Sobre mí</h2>
-              <p class="mono role">Programador · estudiante de ciberseguridad · Chillán</p>
               <p>
                 Antes de tocar una sola línea de código, ya pasaba tardes enteras frente a un Olidata con Windows XP —
                 el computador de escritorio viejo de la casa, el mismo que cuidaba mientras mi hermano estudiaba
@@ -106,10 +105,6 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
                 por el mismo tipo de atención que le pongo a un reloj mecánico, un medidor analógico, una estación de
                 radio — cosas donde cada pieza tiene una razón de estar ahí.
               </p>
-              <p class="mono pageno">— 1 —</p>
-            </article>
-            <article class="sheet" id="sheet2" aria-label="Sobre mí, segunda hoja">
-              <p class="mono pageno">— 2 —</p>
               <p data-type>
                 Soy de Chillán. Salí de un liceo técnico con un título de programador, y hoy sigo estudiando — esta vez
                 ciberseguridad. Entre medio, vuelvo seguido a la misma saga desde hace años: Metro. Quizás porque es lo
@@ -599,43 +594,25 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     color: #17202b;
     font-weight: 500;
   }
-  .sheet .kicker,
-  .sheet .role {
-    color: #9a4a2a;
-    margin: 0;
-  }
-  .sheet .role {
-    margin-bottom: 1.1em;
-  }
-  .sheet .pageno {
-    text-align: center;
-    margin: 0;
-    opacity: 0.7;
-  }
   .sheet h2,
   .log h2 {
     margin: 0 0 0.3rem;
     font: 700 clamp(1.8rem, 3.2vw, 3rem) / 1 var(--cond);
     text-transform: uppercase;
   }
-  /* la hoja ya escrita descansa sobre el tablero, fugando con él */
-  #sheet1,
+  /* la tarjeta descansa sobre el tablero, fugando con él */
   #card {
     transform-origin: 50% 100%;
     box-shadow: -7px 9px 0 rgb(var(--ink) / 0.65);
-  }
-  #sheet1 {
-    transform: perspective(1500px) rotateX(15deg) rotateZ(-1.3deg);
-  }
-  #card {
     transform: perspective(1500px) rotateX(15deg) rotateZ(1.6deg);
     padding-top: 1.6rem;
   }
-  /* la segunda sigue en la máquina: el texto termina a la altura del rodillo */
+  /* la hoja sigue en la máquina, con todo el texto: lo último termina a la altura del rodillo.
+     La letra se mide contra el ancho de la hoja, para que quepa entera en cualquier pantalla. */
   #sheet2 {
     display: flex;
     flex-direction: column;
-    padding: 0.9rem 1.2rem 0.7rem;
+    padding: calc(var(--sw, 400px) * 0.04) calc(var(--sw, 400px) * 0.05) calc(var(--sw, 400px) * 0.025);
     /* sale del rodillo echada hacia atrás, con la punta vencida */
     transform-origin: 50% 100%;
     transform: translateX(var(--car, 0px)) perspective(700px) rotateX(13deg) rotateZ(0.7deg);
@@ -737,8 +714,17 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     background: var(--amber);
     animation: blink 0.5s steps(2) infinite;
   }
+  #sheet2 > p {
+    font-size: clamp(8.5px, calc(var(--sw, 400px) * 0.0272), 15px);
+    line-height: 1.52;
+    margin-bottom: 0.6em;
+  }
+  #sheet2 > h2 {
+    font-size: clamp(1.2rem, calc(var(--sw, 400px) * 0.075), 3rem);
+    margin-bottom: 0.3em;
+  }
   #sheet2 [data-type] {
-    margin: auto 0 0;
+    margin: 0;
   }
   .sheet .pending {
     visibility: hidden;
@@ -1228,6 +1214,15 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
       gap: 0.8rem;
       padding: 0.8rem;
       background: rgb(var(--ink));
+    }
+    #sheet2 {
+      padding: 1.3rem 1.4rem 1rem;
+    }
+    #sheet2 > p {
+      font-size: 0.8rem;
+    }
+    #sheet2 > h2 {
+      font-size: clamp(1.8rem, 9vw, 3rem);
     }
     .sheet {
       position: static;

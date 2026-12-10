@@ -277,10 +277,12 @@ function place() {
     st.height = r ? `${r.h * k}px` : '';
   };
   const T = taller.layout(R.W, R.H);
-  put('#sheet1', T.v.port ? null : T.sheet1);
   put('#sheet2', T.v.port ? null : T.sheet2);
+  // la letra de la hoja se mide contra su ancho, para que el texto quepa entero
+  $('#sheet2').style.setProperty('--sw', `${T.sheet2.w * k}px`);
   put('[data-scene="taller"] .lampbtn', T.lampRect);
   put('#keys', taller.keyboard(T).rect);
+  put('#mugT', T.mugRect);
   const say7 = $('#say7').style;
   // al lado de la hoja, sobre el fondo oscuro
   say7.left = `${Math.min(R.W * 0.8, T.tcx + T.tw * 0.72) * k}px`;
@@ -665,6 +667,11 @@ function lookOut(on: boolean) {
   const sec = $('[data-scene="lz20"]');
   on ? sec.setAttribute('data-look', '') : sec.removeAttribute('data-look');
 }
+// el jarro del taller: un sorbo
+$('#mugT').addEventListener('click', () => {
+  taller.sip();
+  audio.key();
+});
 // telégrafo de máquinas: cada toque pide la orden siguiente, con su campanilla
 $('#telegraph').addEventListener('click', () => {
   audio.engine(ring());
