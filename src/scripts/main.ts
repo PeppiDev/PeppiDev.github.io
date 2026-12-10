@@ -664,16 +664,27 @@ function lookOut(on: boolean) {
   if (!on) $('#say3').classList.remove('on');
   const sec = $('[data-scene="lz20"]');
   on ? sec.setAttribute('data-look', '') : sec.removeAttribute('data-look');
-  const b = $('#look');
-  b.textContent = on ? tr('← Volver al timón', '← Back to the helm') : tr('Mirar a estribor →', 'Look to starboard →');
-  b.setAttribute('aria-pressed', String(on));
 }
 // telégrafo de máquinas: cada toque pide la orden siguiente, con su campanilla
 $('#telegraph').addEventListener('click', () => {
   audio.engine(ring());
   audio.bell();
 });
-$('#look').addEventListener('click', () => lookOut(cabina.look.to === 0));
+// bordes de la vista: dejar el cursor medio segundo en el borde la gira (o un toque, o Enter)
+for (const [sel, on] of [['#look', true], ['#lookback', false]] as const) {
+  const el = $(sel);
+  let timer = 0;
+  el.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => lookOut(on), 500);
+  });
+  el.addEventListener('pointerleave', () => clearTimeout(timer));
+  el.addEventListener('click', () => {
+    clearTimeout(timer);
+    lookOut(on);
+  });
+}
 {
   // deslizar el dedo: hacia la izquierda se mira afuera, hacia la derecha se vuelve
   let sx = 0;

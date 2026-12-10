@@ -125,7 +125,8 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
         <!-- Cabina del LZ 20 -->
         <section data-scene="lz20" hidden>
           <a class="back mono floating" href="#/">← Desembarcar</a>
-          <button class="back mono floating" id="look" type="button" aria-pressed="false">Mirar a estribor →</button>
+          <button class="edge" id="look" type="button" aria-label="Mirar a estribor"><span class="mono">Estribor</span></button>
+          <button class="edge right" id="lookback" type="button" aria-label="Volver al timón"><span class="mono">Timón</span></button>
           <div class="board">
           <button class="hot" id="pilot" type="button" aria-label="El timonel: dale un golpecito"></button>
           <button class="hot" id="telegraph" type="button" aria-label="Telégrafo de máquinas: cambia la velocidad del viaje"></button>
@@ -782,10 +783,96 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
   .back.floating:hover {
     background: var(--amber);
   }
-  #look,
   #look2 {
     left: auto;
     right: clamp(1rem, 4vw, 3rem);
+  }
+  /* girar la vista: basta dejar el cursor en el borde. El borde se enciende y se va llenando;
+     cuando termina, la vista gira. En pantallas táctiles, un toque. */
+  .edge {
+    all: unset;
+    position: absolute;
+    left: 0;
+    top: 7.2rem;
+    bottom: 0;
+    width: clamp(30px, 3vw, 46px);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: var(--line);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 0%, transparent), transparent);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .edge.right {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+  }
+  [data-look] #look,
+  :not([data-look]) > #lookback {
+    display: none;
+  }
+  /* la flecha, siempre apenas visible para que se sepa que por ahí se gira */
+  .edge::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    margin-left: 5px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    opacity: 0.4;
+    transition:
+      opacity 0.15s,
+      translate 0.15s;
+  }
+  /* la barra que se llena mientras el cursor espera en el borde */
+  .edge::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    height: 0;
+    background: var(--amber);
+  }
+  .edge span {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    padding: 0.2rem 0.5rem;
+    translate: 0.4rem -50%;
+    font-size: 0.66rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgb(var(--ink));
+    background: var(--amber);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .edge.right span {
+    transform: scaleX(-1);
+  }
+  .edge:hover,
+  .edge:focus-visible {
+    color: var(--amber);
+    outline: none;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 34%, transparent), transparent);
+  }
+  .edge:hover::before,
+  .edge:focus-visible::before {
+    opacity: 1;
+    translate: -3px 0;
+  }
+  .edge:hover span,
+  .edge:focus-visible span {
+    opacity: 1;
+  }
+  .edge:hover::after {
+    height: 100%;
+    transition: height 0.5s linear;
   }
   /* el tablero gira con la cámara: main.ts le pone la misma perspectiva que al lienzo */
   .board {
@@ -1122,6 +1209,11 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
       font-size: 0.8rem;
       transform: none !important;
       box-shadow: none !important;
+    }
+    /* en vertical, los bordes solo ocupan la escena: abajo va el texto */
+    .edge {
+      top: 8rem;
+      bottom: 54vh;
     }
     .back.floating {
       top: 5.1rem;
