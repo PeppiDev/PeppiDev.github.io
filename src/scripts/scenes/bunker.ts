@@ -3,6 +3,8 @@
 // persona; después el cuarto, con el dueño de casa echado en el sillón.
 
 import meUrl from '../../assets/bunker/echado.png?url';
+import rockyUrl from '../../assets/rocky/echado.png?url';
+import portraitUrl from '../../assets/rocky/retrato.png?url';
 import { load, ready, sprite } from './sprites';
 import { g } from '../dither';
 import type { Env, Rect } from './types';
@@ -271,6 +273,14 @@ function dog(ctx: CanvasRenderingContext2D, r: Rect) {
   ctx.beginPath();
   ctx.rect(px, py, pw, ph);
   ctx.clip();
+  if (ready(PORTRAIT)) {
+    // el retrato modelado: sentado, mirando al que pasa
+    const w = Math.max(pw, (ph * 208) / 240);
+    const h = (w * 240) / 208;
+    sprite(ctx, PORTRAIT, 0, 0, 208, 240, px + (pw - w) / 2, py + ph - h, w, h);
+    ctx.restore();
+    return;
+  }
   const cx = px + pw / 2;
   const s = pw * 0.5;
   const hy = py + ph * 0.44;
@@ -409,6 +419,8 @@ function computer(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
 }
 
 const ME = load(meUrl);
+const ROCKY = load(rockyUrl);
+const PORTRAIT = load(portraitUrl);
 
 function me(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: number, still: boolean) {
   const { u, fl, cx } = L;
@@ -921,6 +933,16 @@ function rocky(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t: n
   ctx.strokeStyle = g(0.9);
   ctx.lineWidth = 1;
   ctx.stroke();
+  if (ready(ROCKY)) {
+    // el cuerpo modelado: echado, la cabeza sobre las patas, mirando hacia el cuarto
+    const k = (s * 1.25) / 340;
+    ctx.save();
+    ctx.translate(x - s * 0.1, y + s * 0.02);
+    ctx.scale(-k, k * (1 + br / s));
+    sprite(ctx, ROCKY, 0, 0, 368, 208, -178, -177.6, 368, 208);
+    ctx.restore();
+    return;
+  }
   const outline = (draw: () => void, fill: string) => {
     ctx.strokeStyle = rim;
     ctx.lineWidth = 2;

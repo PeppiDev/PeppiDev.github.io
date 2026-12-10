@@ -4,6 +4,11 @@
 import { fbm, g } from '../dither';
 import { boundsLZ20, drawLZ20, FINENESS, profile } from '../zeppelin';
 import type { Env, Rect } from './types';
+import { load, ready, sprite } from './sprites';
+import rockyDay from '../../assets/rocky/camina_dia.png?url';
+import rockyNight from '../../assets/rocky/camina_noche.png?url';
+
+const ROCKY = load(rockyDay, rockyNight);
 
 /** `doom`: después del fin del mundo el mismo lugar se dibuja en ruinas. */
 export const fx = {
@@ -116,12 +121,15 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
   drawRoadside(ctx, L, W, H);
   drawMast(ctx, L, t, fx.hov.contacto, env.still);
   // con el cursor encima, el portón se entreabre
-  drawHangar(ctx, L, Math.min(1, env.door + fx.hov.taller * 0.16));
+  const dogAt = roaming(t, env);
+  drawHangar(ctx, L, Math.min(1, env.door + Math.max(fx.hov.taller * 0.16, roam.door * 0.16)), () => dogAt && dogAt.d < 0 && drawRocky(ctx, L, H, dogAt, env));
+  if (dogAt && dogAt.d >= 0) drawRocky(ctx, L, H, dogAt, env);
 
   const bob = env.still ? 0 : Math.round(Math.sin(t * 0.45) * 2);
   drawLZ20(ctx, L.zcx, L.zcy + bob, L.zl, env.still ? 0 : t);
   drawMoorRope(ctx, L, bob, env.still ? 0 : t);
   if (!env.still) drawGust(ctx, L, bob, t, fx.hov.lz20);
+  if (!env.still) drawBird(ctx, L, W, H, bob, t, env);
 
   if (env.rain > 0) rain(ctx, W, H, t, env.rain);
 }
@@ -325,7 +333,223 @@ function drawRoadside(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout
   }
 }
 
-function drawHangar(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, door: number) {
+// ── Un pájaro se posa en el LZ 20 ────────────────────────────────────────────
+// Llega volando desde la derecha, descansa un rato sobre el lomo del casco y se va por la izquierda.
+
+const bird = { next: -1, t0: 0, stay: 5, on: false };
+const BIRD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('pajaro');
+const IN = 3.4;
+const OUT = 3.6;
+
+function drawBird(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, W: number, H: number, bob: number, t: number, env: Env) {
+  if (bird.next < 0) bird.next = t + (BIRD ? 2 : 14);
+  // nunca a la vez que el paseo de Rocky: espera a que haya vuelto a entrar
+  if (!bird.on && t > bird.next && env.rain < 0.3 && !roam.on && roam.door === 0) {
+    bird.on = true;
+    bird.t0 = t;
+    bird.stay = 4.5 + Math.random() * 3;
+  }
+  if (!bird.on) return;
+  const e = t - bird.t0;
+  if (e < 0 || e > IN + bird.stay + OUT) {
+    bird.on = false;
+    bird.next = t + (BIRD ? 5 : 80 + Math.random() * 90);
+    roam.next = Math.max(roam.next, t + 5);
+    return;
+  }
+  const R = L.zl / FINENESS / 2;
+  const s = Math.max(5, R * 0.45); // largo del cuerpo
+  const px = L.zcx - L.zl / 2 + L.zl * 0.41;
+  const py = L.zcy + bob - R + 1;
+  const ink = g(0.03);
+  const rim = g(0.9);
+  let x = px;
+  let y = py;
+  let flying = true;
+  let flap = Math.sin(t * 17);
+  if (e < IN) {
+    // planea bajando y aletea al frenar sobre el casco
+    const k = e / IN;
+    const q = 1 - (1 - k) * (1 - k);
+    x = W + s * 2 + (px - W - s * 2) * q;
+    y = py - s * 0.9 - H * 0.2 * (1 - q) - Math.sin(k * Math.PI) * H * 0.04;
+    if (k > 0.25 && k < 0.7) flap = 0.35 + 0.15 * Math.sin(t * 3);
+    if (k > 0.97) y = py - s * 0.9 * (1 - (k - 0.97) / 0.03);
+  } else if (e < IN + bird.stay) {
+    flying = false;
+  } else {
+    const k = (e - IN - bird.stay) / OUT;
+    const q = k * k;
+    x = px + (-s * 2 - px) * (0.25 * k + 0.75 * q);
+    y = py - s * 0.9 * Math.min(1, k * 12) - H * 0.26 * (0.3 * k + 0.7 * q) + Math.sin(k * Math.PI * 3) * s * 0.3;
+  }
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.lineJoin = 'round';
+  const shape = (draw: () => void) => {
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 2;
+    draw();
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    draw();
+    ctx.fill();
+  };
+  if (flying) {
+    // de perfil, mirando a la izquierda
+    shape(() => {
+      ctx.beginPath();
+      ctx.moveTo(s * 0.5, -s * 0.05);
+      ctx.lineTo(s * 0.95, -s * 0.12);
+      ctx.lineTo(s * 0.9, s * 0.1);
+      ctx.lineTo(s * 0.5, s * 0.08);
+    });
+    shape(() => {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * 0.55, s * 0.2, 0, 0, 7);
+    });
+    shape(() => {
+      ctx.beginPath();
+      ctx.arc(-s * 0.5, -s * 0.08, s * 0.17, 0, 7);
+    });
+    shape(() => {
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.22, -s * 0.05);
+      ctx.quadraticCurveTo(s * 0.05, -flap * s * 0.75, s * 0.42, -flap * s * 1.0);
+      ctx.quadraticCurveTo(s * 0.35, -flap * s * 0.3, s * 0.3, 0);
+      ctx.closePath();
+    });
+    ctx.fillStyle = ink;
+    ctx.fillRect(Math.round(-s * 0.78), Math.round(-s * 0.1), Math.max(1, Math.round(s * 0.14)), 1);
+  } else {
+    // posado: de vez en cuando mira al otro lado o da un saltito
+    const u = e - IN;
+    const turn = Math.sin(u * 1.3) > 0.55 ? -1 : 1;
+    const hop = Math.max(0, Math.sin(u * 2.1 + 1) - 0.93) * s * 4;
+    ctx.translate(0, -Math.round(hop));
+    ctx.fillStyle = ink;
+    ctx.fillRect(-1, -Math.round(s * 0.2), 1, Math.round(s * 0.2) + 1);
+    ctx.fillRect(Math.round(s * 0.12), -Math.round(s * 0.2), 1, Math.round(s * 0.2) + 1);
+    shape(() => {
+      ctx.beginPath();
+      ctx.moveTo(s * 0.2, -s * 0.4);
+      ctx.lineTo(s * 0.72, -s * 0.12);
+      ctx.lineTo(s * 0.6, -s * 0.02);
+      ctx.lineTo(s * 0.15, -s * 0.22);
+    });
+    shape(() => {
+      ctx.beginPath();
+      ctx.ellipse(0, -s * 0.48, s * 0.36, s * 0.3, -0.5, 0, 7);
+    });
+    shape(() => {
+      ctx.beginPath();
+      ctx.arc(-s * 0.2, -s * 0.82, s * 0.19, 0, 7);
+    });
+    ctx.fillStyle = ink;
+    ctx.fillRect(Math.round(-s * 0.2 - turn * s * 0.42 - (turn > 0 ? 0 : -1)), Math.round(-s * 0.84), Math.max(2, Math.round(s * 0.2)), 1);
+    ctx.fillStyle = rim;
+    ctx.fillRect(Math.round(-s * 0.2 - turn * s * 0.08), Math.round(-s * 0.88), 1, 1);
+  }
+  ctx.restore();
+}
+
+// ── Rocky sale a dar una vuelta ──────────────────────────────────────────────
+// De vez en cuando el portón se entreabre, sale, merodea por la pista y vuelve a entrar.
+// Posiciones: x en anchos de hangar desde su centro; d = qué tan acá está (0 en el portón, <0 adentro).
+
+interface Step {
+  x0: number;
+  d0: number;
+  x1: number;
+  d1: number;
+  dur: number;
+  /** -2 espera escondido, -1 camina, ≥0 cuadro de pose */
+  frame: number;
+}
+const roam = { next: -1, t0: 0, steps: [] as Step[], total: 0, door: 0, on: false, flip: false };
+const FORCE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('rocky');
+const SPEED = 0.12;
+
+function planRoam() {
+  const pts: [number, number][] = [
+    [0.14, -0.12],
+    [0.01, 0.02],
+  ];
+  const n = 2 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const d = 0.14 + Math.random() * 0.58;
+    const u = Math.random();
+    pts.push([(-0.3 - 0.5 * d) * (1 - u) + (0.28 + 0.32 * d) * u, d]);
+  }
+  pts.push([-0.01, 0.02], [-0.14, -0.12]);
+  const steps: Step[] = [{ x0: pts[0][0], d0: pts[0][1], x1: pts[0][0], d1: pts[0][1], dur: 1.1, frame: -2 }];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, d0] = pts[i - 1];
+    const [x1, d1] = pts[i];
+    steps.push({ x0, d0, x1, d1, dur: Math.max(0.5, Math.hypot(x1 - x0, (d1 - d0) * 0.45) / SPEED), frame: -1 });
+    if (i >= 2 && i < pts.length - 2) steps.push({ x0: x1, d0: d1, x1, d1, dur: 1.4 + Math.random() * 2.6, frame: 8 + Math.floor(Math.random() * 3) });
+  }
+  roam.steps = steps;
+  roam.total = steps.reduce((a, s) => a + s.dur, 0);
+}
+
+function roaming(t: number, env: Env) {
+  if (env.still) return null;
+  if (roam.next < 0) roam.next = t + (FORCE ? 2 : 5);
+  if (!roam.on && !bird.on && t > roam.next && ready(ROCKY) && env.rain < 0.3 && env.door < 0.15) {
+    roam.on = true;
+    roam.t0 = t;
+    planRoam();
+  }
+  let at: { x: number; d: number; frame: number; flip: boolean } | null = null;
+  if (roam.on) {
+    let e = t - roam.t0;
+    if (e >= roam.total || e < 0) {
+      roam.on = false;
+      roam.next = t + (FORCE ? 6 : 70 + Math.random() * 90);
+      bird.next = Math.max(bird.next, t + 5);
+    } else {
+      for (const s of roam.steps) {
+        if (e < s.dur) {
+          const k = e / s.dur;
+          if (s.frame === -1 && s.x1 !== s.x0) roam.flip = s.x1 < s.x0;
+          if (s.frame !== -2) {
+            // olfatea moviendo la cabeza: alterna con el cuadro de parado un instante
+            const frame = s.frame === -1 ? Math.floor((t - roam.t0) * 9) % 8 : s.frame === 9 && Math.sin(t * 5) > 0.75 ? 0 : s.frame;
+            at = { x: s.x0 + (s.x1 - s.x0) * k, d: s.d0 + (s.d1 - s.d0) * k, frame, flip: roam.flip };
+          }
+          break;
+        }
+        e -= s.dur;
+      }
+    }
+  }
+  roam.door += ((roam.on ? 1 : 0) - roam.door) * 0.07;
+  if (roam.door < 0.005) roam.door = 0;
+  return at;
+}
+
+function drawRocky(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, H: number, at: { x: number; d: number; frame: number; flip: boolean }, env: Env) {
+  const { hcx, hw, hh, hbase } = L;
+  const px = hcx + at.x * hw;
+  const py = hbase + at.d * (H - hbase) * 0.85;
+  const fh = hh * 0.19 * (1 + at.d * 0.7);
+  const fw = fh * 1.4;
+  // sombra en el piso
+  ctx.fillStyle = g(0.03);
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.ellipse(px, py, fw * 0.3, Math.max(1, fh * 0.05), 0, 0, 7);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.translate(Math.round(px), Math.round(py));
+  if (at.flip) ctx.scale(-1, 1);
+  sprite(ctx, ROCKY, Math.max(0, Math.min(0.7, 1 - env.daylight)), at.frame * 112, 112, 80, -0.507 * fw, -0.95 * fh, fw, fh);
+  ctx.restore();
+}
+
+function drawHangar(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, door: number, inside?: () => void) {
   const { hcx, hw, hh, hbase } = L;
   const x0 = hcx - hw / 2;
   const x1 = hcx + hw / 2;
@@ -372,6 +596,8 @@ function drawHangar(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>,
   ctx.fillRect(dx + dw * 0.15, hbase - dh * 0.22, dw * 0.02, dh * 0.22);
   ctx.fillRect(dx + dw * 0.38, hbase - dh * 0.22, dw * 0.02, dh * 0.22);
   ctx.fillRect(dx + dw * 0.2, hbase - dh * 0.36, dw * 0.12, dh * 0.14);
+
+  inside?.();
 
   // Hojas del portón: corren hacia los costados
   const leaf = dw / 2;
