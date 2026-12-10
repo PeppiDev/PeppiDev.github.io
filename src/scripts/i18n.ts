@@ -29,7 +29,7 @@ const TEXT: [string, string | string[]][] = [
     'I’m from Chillán. I left a technical high school with a programmer’s diploma, and I’m still studying today — cybersecurity this time. In between, I keep going back to the same saga, as I have for years: Metro. Maybe because it’s the closest thing, in video game form, to what I truly like: mechanisms and instruments, things you understand better the longer you look at them.',
   ],
   ['[data-scene="lz20"] > a.back', '← Disembark'],
-  ['#log header .mono', 'Logbook · LZ 20'],
+  ['#log .stack li:last-child', 'MIT license'],
   [
     '#log p[data-type]',
     [

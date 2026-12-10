@@ -134,7 +134,6 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
           <div id="dials" aria-label="Instrumentos: datos del proyecto y condiciones en Chillán"></div>
           <article id="log" class="log">
             <header>
-              <p class="mono">Bitácora · LZ 20</p>
               <h2 tabindex="-1">Sound3ds</h2>
             </header>
             <p data-type>
@@ -149,7 +148,15 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
               se probó en hardware real — una 2DS vieja, una New 3DS XL, una New 2DS XL — porque en consolas de este
               tipo, lo que funciona en teoría no siempre funciona en la máquina de verdad.
             </p>
-            <p class="mono stack">C · devkitPro · libctru · citro2d · libcurl · mbedTLS · MIT</p>
+            <ul class="stack">
+              <li>C</li>
+              <li>devkitPro</li>
+              <li>libctru</li>
+              <li>citro2d</li>
+              <li>libcurl</li>
+              <li>mbedTLS</li>
+              <li>licencia MIT</li>
+            </ul>
             <p><a class="mono" href={repo} rel="noopener">github.com/PeppiDev/Sound3ds →</a></p>
           </article>
           </div>
@@ -1113,6 +1120,7 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
   }
   .dial small {
     display: block;
+    text-wrap: balance;
     font-size: 0.58rem;
     opacity: 0.8;
     text-transform: none;
@@ -1139,10 +1147,6 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     filter: brightness(var(--lit-cab, 1));
     scrollbar-width: thin;
   }
-  .log header p {
-    margin: 0;
-    color: #9a4a2a;
-  }
   .log h2 {
     margin-bottom: 1rem;
   }
@@ -1150,10 +1154,37 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     color: #17202b;
     font-weight: 500;
   }
+  /* con qué está hecho: anotado en la misma hoja, cada cosa con su tic a mano */
   .log .stack {
-    border-top: 1px solid rgb(23 32 43 / 0.3);
-    padding-top: 0.6rem;
-    font-size: 0.66rem;
+    list-style: none;
+    margin: 0 0 1.1em;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    column-gap: 1.8rem;
+  }
+  .log .stack li {
+    position: relative;
+    padding-left: 1.55em;
+  }
+  .log .stack li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.22em;
+    width: 1.15em;
+    height: 1.15em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.2 8.6c1.2 1 2.3 2.4 3.3 4.2C7.6 8.4 10.4 5 13.8 2.4' fill='none' stroke='%239a4a2a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: rotate(-5deg);
+  }
+  .log .stack li:nth-child(2n)::before {
+    transform: rotate(6deg) translate(1px, 1px) scale(0.92);
+  }
+  .log .stack li:nth-child(3n)::before {
+    transform: rotate(-12deg) translate(-1px, -1px) scale(1.1);
+  }
+  .log .stack li:nth-child(5n)::before {
+    transform: rotate(2deg) translateY(-2px) scaleX(1.15);
   }
   .log .pending {
     visibility: hidden;
@@ -1210,6 +1241,9 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
       font-size: 0.8rem;
       transform: none !important;
       box-shadow: none !important;
+    }
+    .log .stack {
+      grid-template-columns: repeat(2, max-content);
     }
     /* en vertical, los bordes solo ocupan la escena: abajo va el texto */
     .edge {
