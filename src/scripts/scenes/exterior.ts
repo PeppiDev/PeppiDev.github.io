@@ -497,28 +497,58 @@ function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
   ctx.fillRect(sx + Math.round(sw * 0.56), mbase - Math.round(sh * 0.7), Math.max(2, Math.round(sw * 0.24)), Math.max(2, Math.round(sh * 0.36)));
 }
 
-/** Ráfaga: trazos de viento que recorren el casco de proa a popa mientras el cursor está encima. */
+/** Ráfaga: hilos de viento que bajan curvándose desde arriba a la izquierda, se pegan al casco,
+ *  lo recorren de proa a popa por arriba y por abajo, y se deshacen en remolinos tras la cola. */
 function drawGust(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, bob: number, t: number, k: number) {
   if (k < 0.03) return;
   const { zcx, zcy, zl } = L;
   const R = zl / FINENESS / 2;
+  const cy = zcy + bob;
   const fr = (x: number) => {
     const s = Math.sin(x * 127.1) * 43758.5453;
     return s - Math.floor(s);
   };
-  const x0 = zcx - zl * 0.64;
-  const span = zl * 1.28;
-  ctx.fillStyle = g(0.95);
-  const N = 11;
+  const sm = (x: number) => {
+    const c = Math.min(1, Math.max(0, x));
+    return c * c * (3 - 2 * c);
+  };
+  const xn = zcx - zl / 2; // proa
+  const lead = zl * 0.34; // tramo de llegada, antes de la proa
+  const tail = zl * 0.22; // estela, después de la popa
+  const total = lead + zl + tail;
+  const N = 12;
+  ctx.fillStyle = g(0.92);
   for (let i = 0; i < N; i++) {
     const h1 = fr(i + 1);
     const h2 = fr(i * 3.7 + 9);
-    const u = (t * (0.5 + h1 * 0.4) + h2) % 1;
-    const len = Math.round(zl * (0.05 + h1 * 0.09) * k * Math.sin(Math.PI * u));
-    if (len < 2) continue;
-    const yk = (i / (N - 1) - 0.5) * 2;
-    const y = zcy + bob + yk * R * 1.7 + Math.sin(u * 7 + i) * R * 0.15;
-    ctx.fillRect(Math.round(x0 + u * span), Math.round(y), len, 1);
+    const h3 = fr(i * 5.3 + 2);
+    const side = i % 5 < 3 ? -1 : 1; // más hilos por encima que por debajo
+    const gap = 0.3 + h1 * 1.5; // separación del casco, en radios
+    const yFrom = cy - R * (3.2 + h2 * 3.4); // altura de donde viene
+    const wob = 0.6 + h3;
+    /** altura del hilo a una distancia d desde su origen */
+    const yAt = (d: number) => {
+      const u = (d - lead) / zl;
+      const hug = cy + side * R * (profile(Math.min(1, Math.max(0, u))) + gap);
+      // llegada: baja en curva hasta pegarse al casco un poco después de la proa
+      const y = yFrom + (hug - yFrom) * sm((d / (lead + zl * 0.1)) ** 1.25);
+      const wake = Math.max(0, u - 0.9); // tras la cola el aire se revuelve
+      return y + Math.sin(d * 0.045 * wob + t * 2.4 + i) * R * (0.05 + wake * 1.4) + side * wake * wake * R * -1.5;
+    };
+    const len = total * (0.13 + h2 * 0.12) * k;
+    const head = ((t * (0.34 + h1 * 0.22) + h3) % 1) * (total + len);
+    let py = Math.round(yAt(Math.max(0, head - len)));
+    for (let d = Math.max(0, head - len); d <= Math.min(total, head); d += 1) {
+      const f = 1 - (head - d) / len; // 0 en la cola del trazo, 1 en la punta
+      const edge = Math.min(1, d / (lead * 0.35), (total - d) / (tail * 0.7)); // nace y muere suave
+      const x = Math.round(xn - lead + d);
+      const y = Math.round(yAt(d));
+      const y0 = Math.min(y, py + Math.sign(y - py)); // une los saltos verticales de la curva
+      py = y;
+      // la cola no se oscurece: se va deshaciendo en puntos
+      if (((x * 5 + i * 3) & 7) / 8 >= f * f * edge * 1.15) continue;
+      ctx.fillRect(x, y0, 1, Math.abs(y - y0) + 1);
+    }
   }
 }
 
