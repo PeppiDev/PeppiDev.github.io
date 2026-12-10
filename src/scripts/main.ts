@@ -5,6 +5,7 @@ import { cond, loadWeather, palette, sunPosition, tick } from './conditions';
 import { g, Renderer, type Palette, type Sky } from './dither';
 import { friends, type Friend } from '../data/friends';
 import * as bunker from './scenes/bunker';
+import { advance, ring, voyage } from './scenes/voyage';
 import * as cabina from './scenes/cabina';
 import * as estribor from './scenes/estribor';
 import * as exterior from './scenes/exterior';
@@ -293,6 +294,7 @@ function place() {
   const C = cabina.layout(R.W, R.H);
   put('#log', C.log);
   put('#pilot', C.pilot);
+  put('#telegraph', C.telegraph);
   const say = $('#say').style;
   say.left = `${(C.pilot.x + C.pilot.w / 2) * k}px`;
   say.top = `${C.pilot.y * k - 10}px`;
@@ -666,6 +668,11 @@ function lookOut(on: boolean) {
   b.textContent = on ? tr('← Volver al timón', '← Back to the helm') : tr('Mirar a estribor →', 'Look to starboard →');
   b.setAttribute('aria-pressed', String(on));
 }
+// telégrafo de máquinas: cada toque pide la orden siguiente, con su campanilla
+$('#telegraph').addEventListener('click', () => {
+  audio.engine(ring());
+  audio.bell();
+});
 $('#look').addEventListener('click', () => lookOut(cabina.look.to === 0));
 {
   // deslizar el dedo: hacia la izquierda se mira afuera, hacia la derecha se vuelve
@@ -939,12 +946,13 @@ function frame(now: number) {
   const t = now / 1000;
   const { W, H } = R;
   const sc = scenes[state.scene];
+  advance(t);
   const hz = sc.horizon(W, H);
   const sun = sunPosition();
   const sky: Sky = {
     horizon: hz,
     cover: exterior.fx.doom && state.scene === 'exterior' ? 1 : cond.cover,
-    drift: drift0 + (still ? 0 : t * (state.scene === 'lz20' ? 0.03 : 0.008)),
+    drift: drift0 + (still ? 0 : state.scene === 'lz20' ? voyage.dist * 0.03 : t * 0.008),
     sunX: W * sun.x,
     sunY: hz - sun.alt * hz * 0.86 + (sun.day ? hz * 0.03 : 0),
     sunR: Math.max(3, Math.min(W, H) * (sun.day ? 0.034 : 0.022)),

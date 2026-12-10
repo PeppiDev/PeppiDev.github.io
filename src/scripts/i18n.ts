@@ -54,6 +54,7 @@ const ATTR: [string, string, string][] = [
   ['#pilot', 'aria-label', 'The helmsman: give him a tap'],
   ['#lampS', 'aria-label', 'Table lamp: turn on or off'],
   ['#mug', 'aria-label', 'Coffee mug'],
+  ['#telegraph', 'aria-label', 'Engine order telegraph: change the speed of the trip'],
   ['#survivor', 'aria-label', 'Someone in a gas mask: say hi'],
   ['.spot[data-to="lz20"]', 'aria-label', 'LZ 20: projects and Sound3ds'],
   ['.spot[data-to="taller"]', 'aria-label', 'Hangar: about me'],

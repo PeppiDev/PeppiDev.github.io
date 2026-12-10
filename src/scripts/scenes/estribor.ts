@@ -4,6 +4,7 @@
 // postación, el río Cato, el pueblo del silo y el aeródromo. El recorrido es
 // un bucle de PERIOD kilómetros.
 
+import { voyage } from './voyage';
 import { fbm, g } from '../dither';
 import { rain } from './exterior';
 import type { Env } from './types';
@@ -103,7 +104,7 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
     ctx.scale(z, z);
     ctx.translate(-zx, -zy);
   }
-  const cam = env.still ? TOWN_X + 0.1 : t * SPEED;
+  const cam = env.still ? TOWN_X + 0.1 : voyage.dist * SPEED;
   // proyección: el suelo a z km queda a A/z bajo el horizonte; F es la escala a 1 km
   const A = (win.y1 - hz) * ROWS[0];
   const F = A / 0.15; // el suelo queda a 150 m
@@ -476,7 +477,7 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
     ctx.fill();
     ctx.globalAlpha = 1;
     if (!env.still) {
-      const a = t * 31;
+      const a = voyage.prop;
       ctx.strokeStyle = g(0.1);
       ctx.beginPath();
       ctx.moveTo(hx + 1, ey - Math.sin(a) * el * 0.62);

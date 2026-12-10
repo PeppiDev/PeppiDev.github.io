@@ -106,6 +106,8 @@ function buildWind(ctx: AudioContext, dest: AudioNode) {
   sway(ctx, 0.083, 0.1, air.gain);
 }
 
+const engines: OscillatorNode[] = [];
+
 function init() {
   ac = new AudioContext();
   master = ac.createGain();
@@ -128,6 +130,7 @@ function init() {
   lp.frequency.value = 160;
   for (const f of [46, 69.5, 92.3]) {
     const o = ac.createOscillator();
+    engines.push(o);
     o.type = 'sawtooth';
     o.frequency.value = f;
     o.connect(lp);
@@ -159,6 +162,12 @@ export function toggle(): boolean {
 }
 
 /** Afuera: viento abierto. Adentro: todo lejano y amortiguado. */
+/** Régimen de los motores del dirigible (1 = marcha normal): cambia el tono del zumbido. */
+export function engine(k: number) {
+  if (!ac) return;
+  for (const o of engines) o.detune.setTargetAtTime(1200 * Math.log2(0.62 + 0.38 * k), ac.currentTime, 1.4);
+}
+
 export function ambience(scene: string) {
   if (!ac) return;
   const t = ac.currentTime;

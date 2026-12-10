@@ -6,6 +6,7 @@
 import { fbm, g } from '../dither';
 import { rain } from './exterior';
 import * as estribor from './estribor';
+import { voyage } from './voyage';
 import type { Env, Rect } from './types';
 
 export const DIALS = 6;
@@ -38,7 +39,10 @@ export function layout(W: number, H: number) {
   const hs = (far.y1 - far.y0) * 0.105;
   const headY = far.y0 + (far.y1 - far.y0) * 0.5;
   const pilot: Rect = { x: W / 2 - hs * 2.6, y: headY - hs * 1.2, w: hs * 5.2, h: shelf0 - headY + hs * 1.2 };
-  return { port, far, hz, vx: W / 2, shelf0, shelf1, dials, board, log, pilot };
+  /** el telégrafo de máquinas: zona clickeable (solo en horizontal) */
+  const tr = H * 0.07;
+  const telegraph: Rect | null = port ? null : { x: W * 0.075 - tr * 1.5, y: shelf0 - tr * 3.25, w: tr * 3, h: tr * 3.25 + (shelf1 - shelf0) * 0.5 };
+  return { port, far, hz, vx: W / 2, shelf0, shelf1, dials, board, log, pilot, telegraph };
 }
 
 /** Cuándo le dieron el último golpecito al timonel (segundos de performance.now). */
@@ -807,8 +811,8 @@ function helm(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, en
     ctx.beginPath();
     ctx.arc(tx, ty, tr * 0.3, 0, 7);
     ctx.fill();
-    // manilla en "avante"
-    const a = -Math.PI * 0.3;
+    // manilla: de "para" (a babor) a "toda" (a estribor)
+    const a = -Math.PI * (0.82 - (0.64 * voyage.lever) / 3);
     ctx.strokeStyle = g(0.06);
     ctx.lineWidth = Math.max(2, tr * 0.12);
     ctx.beginPath();
