@@ -271,6 +271,8 @@ export function bell() {
 // ── Radio: estática de fondo, sintonía, telégrafo y voz ──
 
 let staticGain: GainNode | null = null;
+let staticBp: BiquadFilterNode | null = null;
+let staticLevel = 0.035;
 
 function ensureStatic() {
   if (!ac || staticGain) return;
@@ -284,7 +286,7 @@ function ensureStatic() {
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.loop = true;
-  const bp = ac.createBiquadFilter();
+  const bp = (staticBp = ac.createBiquadFilter());
   bp.type = 'bandpass';
   bp.frequency.value = 2400;
   bp.Q.value = 0.6;
@@ -298,7 +300,21 @@ function ensureStatic() {
 export function radioStatic(inRoom: boolean) {
   if (!ac) return;
   ensureStatic();
-  staticGain!.gain.setTargetAtTime(inRoom ? 0.035 : 0, ac.currentTime, 0.4);
+  staticGain!.gain.setTargetAtTime(inRoom ? staticLevel : 0, ac.currentTime, 0.4);
+}
+
+/** Perillas del receptor, según su giro en radianes: 0 sintonía (cruje al pasar de estación),
+ *  1 volumen de la estática, 2 tono. */
+export function radioKnob(i: number, a: number) {
+  if (!ac || !on) return;
+  ensureStatic();
+  const t = ac.currentTime;
+  const gain = staticGain!.gain;
+  if (i === 1) staticLevel = 0.035 * Math.max(0.15, Math.min(3, 1 + a * 0.3));
+  if (i === 2) staticBp!.frequency.setTargetAtTime(Math.max(500, Math.min(6500, 2400 * 2 ** (a * 0.3))), t, 0.05);
+  gain.cancelScheduledValues(t);
+  if (i === 0) gain.setTargetAtTime(Math.min(0.3, staticLevel * 3.5), t, 0.02);
+  gain.setTargetAtTime(staticLevel, t + (i === 0 ? 0.12 : 0), 0.12);
 }
 
 /** Barrido de sintonía: sube la estática y silba el heterodino. */

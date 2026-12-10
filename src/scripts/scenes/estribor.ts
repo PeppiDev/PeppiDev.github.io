@@ -5,6 +5,7 @@
 // un bucle de PERIOD kilómetros.
 
 import { voyage } from './voyage';
+import { flick } from './flick';
 import { fbm, g } from '../dither';
 import { rain } from './exterior';
 import type { Env } from './types';
@@ -752,7 +753,9 @@ export function draw(ctx: CanvasRenderingContext2D, W: number, H: number, t: num
     ctx.fill();
     ctx.fillStyle = g(0.02);
     ctx.fillRect(Math.round(lx - s * 0.8), Math.round(ly + s * 0.12), Math.round(s * 1.6), 1);
-    ctx.fillStyle = lampOn ? g(1, 1) : g(0.35);
+    // apagada, la ampolleta amaga con prender de vez en cuando
+    const amago = lampOn || env.still ? 0 : flick(t + 3.3);
+    ctx.fillStyle = lampOn ? g(1, 1) : g(0.35 + amago, amago * 2.6);
     ctx.beginPath();
     ctx.ellipse(lx, ly + s * 0.2, s * 0.2, s * 0.16, 0, 0, 7);
     ctx.fill();

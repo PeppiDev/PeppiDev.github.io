@@ -26,7 +26,14 @@ export function layout(W: number, H: number) {
   const kw = W * (v.port ? 0.24 : 0.2);
   const key: Rect = { x: W * (v.port ? 0.68 : 0.67), y: S * 0.87, w: kw, h: Math.round(S * 0.028) };
   const keyHit: Rect = { x: key.x, y: key.y - S * 0.16, w: kw, h: S * 0.16 + key.h };
-  return { v, sheet, lamp: lampL, lampRect: lampRect(lampL), receiver, frame, key, keyHit };
+  /** las tres perillas del receptor: zonas para girarlas (sintonía, volumen y tono) */
+  const kr = Math.min(rw * 0.042, rh * 0.11);
+  const knobs: Rect[] = [0, 1, 2].map((i) => {
+    const kx = receiver.x + rw * (0.52 + 0.4 * (0.14 + i * 0.36));
+    const ky = receiver.y + rh * 0.74;
+    return { x: kx - kr * 1.6, y: ky - kr * 1.6, w: kr * 3.2, h: kr * 3.2 };
+  });
+  return { v, sheet, lamp: lampL, lampRect: lampRect(lampL), receiver, frame, key, keyHit, knobs };
 }
 type Layout = ReturnType<typeof layout>;
 

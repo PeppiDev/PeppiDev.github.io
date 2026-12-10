@@ -172,8 +172,11 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
           <div class="stage">
             <button class="spot lampbtn" type="button" data-lamp aria-pressed="false" aria-label="Lámpara"></button>
             <button class="spot lampbtn" id="framebtn" type="button">
-              <span class="tag"><b>Amigos</b> ver la foto</span>
+              <span class="tag"><b>Amigos</b></span>
             </button>
+            <button class="hot knob" type="button" data-k="0" aria-label="Perilla de sintonía: gírala"></button>
+            <button class="hot knob" type="button" data-k="1" aria-label="Perilla de volumen: gírala"></button>
+            <button class="hot knob" type="button" data-k="2" aria-label="Perilla de tono: gírala"></button>
             <button class="hot" id="tkey" type="button" aria-label="Manipulador telegráfico: mantén presionado para transmitir"></button>
           </div>
           <div class="friends">
@@ -641,6 +644,14 @@ const repo = 'https://github.com/PeppiDev/Sound3ds';
     box-shadow: 6px 4px 0 rgb(var(--ink) / 0.45);
   }
   /* zonas presionables sin marco: teclado y manipulador */
+  .knob {
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+  }
+  .knob:active {
+    cursor: grabbing;
+  }
   .hot {
     position: absolute;
     appearance: none;

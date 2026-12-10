@@ -6,6 +6,7 @@ import { g, Renderer, type Palette, type Sky } from './dither';
 import { friends, type Friend } from '../data/friends';
 import * as bunker from './scenes/bunker';
 import { advance, ring, voyage } from './scenes/voyage';
+import { flick } from './scenes/flick';
 import * as cabina from './scenes/cabina';
 import * as estribor from './scenes/estribor';
 import * as exterior from './scenes/exterior';
@@ -289,6 +290,7 @@ function place() {
   put('[data-scene="contacto"] [data-lamp]', Q.lampRect);
   put('#framebtn', Q.frame);
   put('#tkey', Q.keyHit);
+  Q.knobs.forEach((r, i) => put(`.knob[data-k="${i}"]`, r));
   if (zoom === 'frame') openFrame(true);
   const C = cabina.layout(R.W, R.H);
   put('#log', C.log);
@@ -903,6 +905,58 @@ const LIMIT = Number(new URLSearchParams(location.search).get('golpes')) || 50; 
   });
 }
 
+// Perillas del receptor: se giran arrastrando alrededor, con la rueda del mouse o con las flechas.
+// Un clic sin arrastrar las avanza un paso. La de sintonía mueve la aguja del dial.
+document.querySelectorAll<HTMLElement>('.knob').forEach((el) => {
+  const i = Number(el.dataset.k);
+  const key = (['k0', 'k1', 'k2'] as const)[i];
+  const fxr = radio.fx;
+  const turn = (d: number) => {
+    fxr[key] += d;
+    if (i === 0) {
+      fxr.hold = true; // la aguja deja de pasearse sola: ahora la lleva la perilla
+      fxr.sweep = Math.max(0.03, Math.min(0.97, fxr.sweep + d * 0.045));
+    }
+    audio.radioKnob(i, fxr[key]);
+  };
+  let last: number | null = null;
+  let moved = 0;
+  const ang = (e: PointerEvent) => {
+    const r = el.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+  };
+  el.addEventListener('pointerdown', (e) => {
+    el.setPointerCapture(e.pointerId);
+    last = ang(e);
+    moved = 0;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (last === null) return;
+    const a = ang(e);
+    let d = a - last;
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    last = a;
+    moved += Math.abs(d);
+    turn(d);
+  });
+  for (const ev of ['pointerup', 'pointercancel'] as const)
+    el.addEventListener(ev, () => {
+      if (last !== null && moved < 0.08) {
+        // clic sin arrastrar: un paso
+        const o = { v: 0 };
+        let prev = 0;
+        gsap.to(o, { v: 0.6, duration: still ? 0 : 0.22, ease: 'power2.out', onUpdate: () => (turn(o.v - prev), (prev = o.v)) });
+      }
+      last = null;
+    });
+  el.addEventListener('wheel', (e) => (e.preventDefault(), turn(Math.sign(e.deltaY) * 0.25)), { passive: false });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') turn(0.25);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') turn(-0.25);
+  });
+});
+
 // Manipulador telegráfico: suena mientras se mantiene presionado
 {
   const key = $('#tkey');
@@ -968,6 +1022,9 @@ function frame(now: number) {
     glow: sun.day ? 0.75 : 0.25,
   };
   env.door = state.door;
+  // apagada, la lámpara amaga con prender de vez en cuando (solo por este cuadro)
+  const lampBase = env.lamp;
+  if (lampOn === false && !still) env.lamp = Math.max(lampBase, flick(t));
   const lit = (0.5 + 0.5 * Math.max(env.lamp, env.daylight)).toFixed(2);
   if (lit !== lastLit) {
     lastLit = lit;
@@ -1035,6 +1092,7 @@ function frame(now: number) {
   }
   if (turn !== lastTurn) boardEl.style.transform = lastTurn = turn;
   R.end(pal, sky, state.fade);
+  env.lamp = lampBase;
 }
 
 // ── Arranque ─────────────────────────────────────────────────────────────
