@@ -467,24 +467,28 @@ function drawMast(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, t
   ctx.fillRect(sx + Math.round(sw * 0.56), mbase - Math.round(sh * 0.7), Math.max(2, Math.round(sw * 0.24)), Math.max(2, Math.round(sh * 0.36)));
 }
 
-/** Cuerda de amarre: sale de la punta de la antena y llega a la proa del LZ 20.
- *  Lleva una leve catenaria que cambia despacio con el tiempo. */
+/** Cuerda de amarre: cuelga floja desde la proa del LZ 20 y llega a la punta de la antena.
+ *  Cae casi a plomo, hace una panza bajo la argolla y se mece despacio con el viento. */
 function drawMoorRope(ctx: CanvasRenderingContext2D, L: ReturnType<typeof layout>, bob: number, t: number) {
   const { mx, mh, mbase, zcx, zcy, zl } = L;
-  const x0 = Math.round(mx) + 0.5;
-  const y0 = Math.round(mbase - mh - mh * 0.08) + 0.5;
-  const x1 = Math.round(zcx - zl / 2) + 1.5; // proa
-  const y1 = Math.round(zcy + bob) + 0.5;
-  const sag = Math.hypot(x1 - x0, y1 - y0) * (0.035 + 0.008 * Math.sin(t * 0.7));
-  ctx.strokeStyle = g(0.75);
+  const R = zl / FINENESS / 2;
+  // amarre bajo la proa
+  const ax = Math.round(zcx - zl / 2 + zl * 0.004) + 0.5;
+  const ay = Math.round(zcy + bob + R * 0.12) + 0.5;
+  // argolla en la punta de la antena
+  const bx = Math.round(mx) + 0.5;
+  const by = Math.round(mbase - mh - mh * 0.08) + 0.5;
+  const len = Math.hypot(ax - bx, ay - by);
+  const sway = Math.sin(t * 0.5) * len * 0.02 + Math.sin(t * 1.3 + 1) * len * 0.006;
+  const dip = len * 0.1 - bob * 1.5;
+  ctx.strokeStyle = g(0.8);
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1);
+  ctx.moveTo(ax, ay);
+  ctx.bezierCurveTo(ax + sway * 0.4, ay + (by - ay) * 0.7, ax + (ax - bx) * 0.5 + sway, by + dip, bx, by);
   ctx.stroke();
-  // argolla en la punta de la antena
   ctx.fillStyle = g(0.9);
-  ctx.fillRect(x0 - 1, y0 - 1, 3, 3);
+  ctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
 }
 
 export function rain(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, amount: number) {

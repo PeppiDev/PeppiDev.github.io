@@ -220,7 +220,7 @@ export function sunPosition() {
     const night = 24 - (ss - sr);
     f = ((h < sr ? h + 24 : h) - ss) / night;
   }
-  // De noche la luna recorre solo la mitad derecha del cielo, para no tapar al zepelín
-  const x = day ? 0.9 - 0.8 * f : 0.96 - 0.5 * f;
+  // De noche la luna se queda a la derecha del cielo, sobre el hangar, sin cruzarse con el zepelín
+  const x = day ? 0.9 - 0.8 * f : 0.95 - 0.18 * f;
   return { day, x, alt: Math.sin(Math.PI * f) };
 }
